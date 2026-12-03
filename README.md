@@ -14,6 +14,19 @@
 | MCP 工具封装 | 骨架已就绪，待联调 |
 | 前端界面 | 可用，待视觉打磨 |
 
+## 仓库与协作
+
+远程仓库：<https://github.com/gyyyy6/course-material-rag>（Private）
+
+```bash
+git clone https://github.com/gyyyy6/course-material-rag.git
+```
+
+- 任务看板：<https://github.com/gyyyy6/course-material-rag/issues>（7 个 Issue 按 M1~M4 打标签，可直接认领）
+- CI：每次 push / PR 自动跑 `ruff` + `pytest` + 检索评测，失败不许合并
+- 协作规则见 [`CONTRIBUTING.md`](CONTRIBUTING.md)；分支命名 `feat/<模块>-<简述>`
+- 私有仓库的分支保护需 GitHub Pro，当前靠「PR 模板 + CI 必须绿 + 互审」约束
+
 ## 快速开始
 
 ```bash
