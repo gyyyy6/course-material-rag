@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>团队分工方案</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 12mm 13mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    font-size: 9.9pt; line-height: 1.6; color: #1b1b1b;
+    margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  h1 { font-size: 21pt; margin: 0 0 6px; letter-spacing: .5px; color: #14283c; font-weight: 700; }
+  .sub { font-size: 10.5pt; color: #4a5b6b; margin: 0 0 10px; letter-spacing: .3px; }
+  h2 {
+    font-size: 12.2pt; color: #14283c; margin: 15px 0 6px; padding-left: 9px;
+    border-left: 4px solid #1f5c8b; line-height: 1.3; page-break-after: avoid;
+  }
+  h3 { font-size: 10.3pt; color: #1f5c8b; margin: 10px 0 4px; page-break-after: avoid; }
+  p { margin: 4px 0; text-align: justify; }
+  ul, ol { margin: 4px 0; padding-left: 20px; }
+  li { margin: 1.6px 0; }
+  code {
+    font-family: Consolas, "Courier New", monospace; font-size: 8.6pt;
+    background: #f2f4f6; padding: 1px 4px; border-radius: 2px; color: #2c3e50;
+  }
+  .head { border-bottom: 2.5px solid #14283c; padding-bottom: 10px; margin-bottom: 3px; }
+  .meta { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 8.9pt; }
+  .meta td { padding: 4px 8px 4px 0; vertical-align: top; color: #33414f; }
+  .meta td.k { color: #7a8896; width: 66px; white-space: nowrap; }
+  table.t {
+    width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 8.6pt;
+    page-break-inside: avoid;
+  }
+  table.t th {
+    background: #1f5c8b; color: #fff; font-weight: 600; text-align: left;
+    padding: 5px 6px; border: 1px solid #1f5c8b; line-height: 1.4;
+  }
+  table.t td {
+    padding: 4.5px 6px; border: 1px solid #cfd8e0; vertical-align: top; line-height: 1.45;
+  }
+  table.t tr:nth-child(even) td { background: #f6f9fb; }
+  table.t td.c, table.t th.c { text-align: center; }
+  table.t td.m { font-weight: 600; color: #14283c; white-space: nowrap; }
+  table.t td.n { font-family: Consolas, "Courier New", monospace; font-size: 8.3pt; }
+  .tip {
+    background: #f4f8fb; border-left: 3px solid #6f9dc4; padding: 7px 11px;
+    margin: 7px 0; font-size: 9pt; color: #33414f; page-break-inside: avoid;
+  }
+  .tip b { color: #1f5c8b; }
+  .warn { background: #fdf6ec; border-left: 3px solid #d9a441; }
+  .warn b { color: #96651a; }
+  .kv { display: flex; gap: 0; flex-wrap: wrap; margin: 6px 0 2px; }
+  .kv div {
+    flex: 1 1 22%; border: 1px solid #d8e0e8; padding: 6px 9px; margin-right: -1px;
+    background: #fbfcfd;
+  }
+  .kv div span { display: block; font-size: 8pt; color: #7a8896; margin-bottom: 1px; }
+  .kv div strong { font-size: 13pt; color: #1f5c8b; font-weight: 700; letter-spacing: .3px; }
+  .small { font-size: 8.6pt; color: #6b7885; }
+  .foot { margin-top: 12px; padding-top: 7px; border-top: 1px solid #d8e0e8; font-size: 8.2pt; color: #8a96a2; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>课程资料检索助手 · 团队分工方案</h1>
+  <p class="sub">《AI 辅助软件开发》期末综合项目 &nbsp;|&nbsp; 4 人组</p>
+</div>
+
+<table class="meta">
+  <tr>
+    <td class="k">项目名称</td><td>课程资料检索助手（Course Material RAG）</td>
+    <td class="k">文档版本</td><td>v1.2 &nbsp;/&nbsp; 2026-12-03</td>
+  </tr>
+  <tr>
+    <td class="k">代码仓库</td><td>github.com/gyyyy6/course-material-rag（Private）</td>
+    <td class="k">技术栈</td><td>FastAPI + SQLite + 原生前端</td>
+  </tr>
+  <tr>
+    <td class="k">扩展功能</td><td>多轮追问改写 + 证据不足拒答</td>
+    <td class="k">对应文档</td><td>docs/03-分工与排期.md</td>
+  </tr>
+</table>
+
+<h2>一、分工原则：按链路纵向切，不按前后端横向切</h2>
+
+<p>课程给出的「适合展示的 AI 辅助点」是 <b>RAG、工具调用、MCP、可观测性</b>，说明评分关注的是检索链路的工程实现，而不是一个能对话的界面。因此四人按「模块纵向切分」：<b>每人负责一条能独立演示、能独立讲清取舍的完整链路</b>，文档与测试跟着模块走，谁写模块谁写测试。</p>
+
+<p>这样切的好处有三个：一是每个人在答辩时都有自己的代码可讲，不会被问穿；二是四条链路之间的接口在 W1 就能冻结，并行开发不互相阻塞；三是「失败与纠偏」的证据天然分散在四个人手里，报告的过程章节有真实素材，不用事后补编。</p>
+
+<table class="t">
+  <tr>
+    <th style="width:11%">姓名</th><th style="width:8%" class="c">角色</th><th style="width:16%">学号</th>
+    <th style="width:14%">GitHub</th><th style="width:33%">负责模块</th><th style="width:18%">报告章节</th>
+  </tr>
+  <tr>
+    <td class="m">曾理</td><td class="c">组长</td><td class="n">202421315080</td><td>@gyyyy6</td>
+    <td>M1 资料解析与索引；仓库治理、系统集成、进度同步</td>
+    <td>1 需求与范围<br>2 系统设计</td>
+  </tr>
+  <tr>
+    <td class="m">王文挺</td><td class="c">组员 B</td><td class="n">202421315063</td><td>@wwt1733</td>
+    <td>M2 检索与引用；评测集维护与调参回归</td>
+    <td>4 实现（检索）<br>5 测试（评测）</td>
+  </tr>
+  <tr>
+    <td class="m">李俊杰</td><td class="c">组员 C</td><td class="n">202421315068</td><td>@lirenlusi</td>
+    <td>M3 多轮追问与拒答；LLM 接入、MCP 封装</td>
+    <td>3 AI 辅助开发过程</td>
+  </tr>
+  <tr>
+    <td class="m">胡亿臣</td><td class="c">组员 D</td><td class="n">202421315056</td><td>@yesboy233</td>
+    <td>M4 前端、可观测与安全；测试框架、CI</td>
+    <td>5 测试与安全<br>4 实现（前端）</td>
+  </tr>
+</table>
+
+<h2>二、模块划分与责任人</h2>
+
+<table class="t">
+  <tr>
+    <th style="width:7%" class="c">编号</th><th style="width:16%">模块</th><th style="width:34%">范围</th>
+    <th style="width:10%">负责</th><th style="width:33%">交付物</th>
+  </tr>
+  <tr>
+    <td class="c">M1</td><td>资料解析与索引</td>
+    <td>文件解析、切片、倒排建索引、内容去重、删除清理</td>
+    <td>曾理</td>
+    <td><code>app/ingest/*</code>、<code>app/db.py</code>、测试 8 例</td>
+  </tr>
+  <tr>
+    <td class="c">M2</td><td>检索与引用</td>
+    <td>打分公式、片段窗口、出处定位、评测集与调参</td>
+    <td>王文挺</td>
+    <td><code>retriever.py</code>、<code>terms.py</code>、<code>eval/</code>、测试 6 例</td>
+  </tr>
+  <tr>
+    <td class="c">M3</td><td>多轮追问与拒答</td>
+    <td>改写策略、拒答阈值、LLM 接入、引用校验、MCP</td>
+    <td>李俊杰</td>
+    <td><code>query_rewrite.py</code>、<code>answer.py</code>、<code>llm.py</code>、<code>mcp_server/</code>、测试 6 例</td>
+  </tr>
+  <tr>
+    <td class="c">M4</td><td>前端、可观测与安全</td>
+    <td>界面、trace 面板、测试框架、安全清单、CI</td>
+    <td>胡亿臣</td>
+    <td><code>web/*</code>、<code>obs/trace.py</code>、<code>ci.yml</code>、测试 6 例</td>
+  </tr>
+</table>
+
+<h3>交叉职责（属本职范围，不额外计工时）</h3>
+<ul>
+  <li><b>曾理</b>：仓库治理（分支策略、Issue 看板、合并权限）、系统集成、组内进度同步、跨模块 PR 终审。</li>
+  <li><b>王文挺</b>：评测集维护，每次合并后跑一轮召回率对比，回归数字进报告。</li>
+  <li><b>李俊杰</b>：Prompt 版本管理，LLM 相关失败案例归档。</li>
+  <li><b>胡亿臣</b>：证据目录（<code>docs/过程证据/</code>）合规检查、打包脚本。</li>
+</ul>
+
+<h2>三、WBS 与四周排期</h2>
+
+<table class="t">
+  <tr>
+    <th style="width:15%">阶段</th><th style="width:47%">任务</th><th style="width:24%">负责</th><th style="width:14%" class="c">预估</th>
+  </tr>
+  <tr><td>W1 需求与设计</td><td>PRD、验收条件、接口契约冻结</td><td>全员（曾理主笔）</td><td class="c">1.5 天</td></tr>
+  <tr><td>W1</td><td>数据库 schema、目录骨架、CI 跑通</td><td>曾理 + 胡亿臣</td><td class="c">1 天</td></tr>
+  <tr><td>W2 主流程</td><td>解析 + 切片 + 建索引</td><td>曾理（M1）</td><td class="c">2 天</td></tr>
+  <tr><td>W2</td><td>检索打分 + 引用定位</td><td>王文挺（M2）</td><td class="c">2 天</td></tr>
+  <tr><td>W2</td><td>前端主界面（导入 / 提问 / 引用展示）</td><td>胡亿臣（M4）</td><td class="c">2 天</td></tr>
+  <tr><td>W3 扩展</td><td>追问改写 + 拒答阈值调参</td><td>李俊杰（M3）</td><td class="c">2 天</td></tr>
+  <tr><td>W3</td><td>LLM 接入 + 引用校验降级</td><td>李俊杰（M3）</td><td class="c">1 天</td></tr>
+  <tr><td>W3</td><td>trace 面板、耗时与命中率可视化</td><td>胡亿臣（M4）</td><td class="c">1.5 天</td></tr>
+  <tr><td>W3</td><td>评测集 20 题 + 基线数字</td><td>王文挺（M2）</td><td class="c">1 天</td></tr>
+  <tr><td>W4 收尾</td><td>安全清单自查、依赖扫描、修复复测</td><td>胡亿臣主导，全员配合</td><td class="c">1 天</td></tr>
+  <tr><td>W4</td><td>报告合稿、证据归档、演示录屏</td><td>曾理统筹，各章主笔</td><td class="c">2 天</td></tr>
+  <tr><td>W4</td><td>答辩排练（每人 3 分钟讲自己模块）</td><td>全员</td><td class="c">0.5 天</td></tr>
+</table>
+
+<p class="small">周期按 4 周排。若实际只有 3 周：把 W4 的排练与打包并入 W3 末两天，砍掉 MCP 联调（保留骨架说明）。</p>
+
+<h2>四、协作规则</h2>
+
+<h3>4.1 分支模型</h3>
+<p>主分支 <code>main</code> 只接受 PR 合并，CI 必须为绿。功能分支按模块命名，一个分支只做一件事：</p>
+<ul>
+  <li><code>feat/&lt;模块&gt;-&lt;简述&gt;</code>　例：<code>feat/m2-hybrid-score</code></li>
+  <li><code>fix/&lt;问题&gt;</code>　例：<code>fix/m1-pdf-page-offset</code></li>
+  <li><code>docs/&lt;主题&gt;</code></li>
+</ul>
+
+<h3>4.2 提交信息</h3>
+<p>格式 <code>&lt;type&gt;(&lt;scope&gt;): &lt;一句话&gt;</code>，type ∈ feat / fix / test / docs / chore / refactor。<br>
+例：<code>feat(m3): 追问改写支持指代词开头的短问句</code>。</p>
+
+<h3>4.3 PR 规则</h3>
+<ol>
+  <li>一个 PR 只做一件事，改动超过 400 行先拆。</li>
+  <li>PR 描述必须填写模板，含「AI 参与情况」一栏（用了什么工具、生成了哪些代码、人工改了什么）。</li>
+  <li>至少 1 人 Review，<b>不能自己合自己的 PR</b>。</li>
+  <li>合并前本地 <code>python -m pytest</code> 全绿；CI 失败不许合并。</li>
+  <li>Review 轮值：M1 ↔ M2 互审，M3 ↔ M4 互审，跨模块改动由曾理终审。</li>
+</ol>
+
+<h3>4.4 Issue 与站会</h3>
+<p>用任务模板建 Issue，字段固定为：目标、验收条件、涉及模块、预估、证据链接。每周一次 20 分钟站会，只看三件事：上周 Issue 关了没、卡在哪、本周承诺什么。</p>
+
+<div class="tip"><b>为什么强调这个：</b>「AI 辅助开发过程」占 20 分，评分看的不是用了多少 AI，而是<b>有没有真实的失败与纠偏记录</b>。Issue 的验收条件、PR 里的 AI 参与情况、过程证据里的四段式复盘，是同一条证据链的三个节点，缺一个就断。</div>
+
+<h2>五、每周迭代记录（填写模板）</h2>
+
+<table class="t">
+  <tr>
+    <th style="width:9%" class="c">周次</th><th style="width:26%">本周承诺</th><th style="width:24%">实际完成</th>
+    <th style="width:22%">未完成原因</th><th style="width:19%">下周调整</th>
+  </tr>
+  <tr><td class="c">W1</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <tr><td class="c">W2</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <tr><td class="c">W3</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+  <tr><td class="c">W4</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+</table>
+
+<p class="small">这张表直接进报告「6. 项目管理」章节。<b>不要事后补编</b>——每周站会当场填。</p>
+
+<h2>六、答辩分工</h2>
+
+<table class="t">
+  <tr>
+    <th style="width:18%">环节</th><th style="width:14%">主讲</th><th style="width:68%">内容</th>
+  </tr>
+  <tr><td>开场与演示</td><td>曾理</td><td>30 秒讲问题，然后现场跑一遍：导入 → 提问 → 追问 → 拒答</td></tr>
+  <tr><td>设计取舍</td><td>曾理 + 王文挺</td><td>为什么自建倒排不用 FTS5；打分公式为什么这么定</td></tr>
+  <tr><td>扩展功能</td><td>李俊杰</td><td>改写三级降级、拒答阈值怎么调出来的、引用校验为什么必要</td></tr>
+  <tr><td>测试与安全</td><td>胡亿臣</td><td>26 个用例怎么分层、安全清单自查结果、剩余风险</td></tr>
+  <tr><td>复盘</td><td>曾理</td><td>两个具体失败案例 + 下一步迭代方向</td></tr>
+</table>
+
+<div class="tip warn"><b>答辩注意：</b>任何人可能被问到任何模块。每人需准备一句「如果这块交给我，我会怎么改」的回答——这比复述自己模块更能体现整体理解。</div>
+
+<h2>七、当前进度（截至 2026-12-03）</h2>
+
+<div class="kv">
+  <div><span>自动化测试</span><strong>26 项</strong></div>
+  <div><span>检索 Hit@3</span><strong>100%</strong></div>
+  <div><span>检索 Hit@1</span><strong>92%</strong></div>
+  <div><span>拒答正确率</span><strong>3/3</strong></div>
+</div>
+
+<ul>
+  <li><b>主流程已跑通</b>：资料导入（txt/md/pdf/docx）→ 检索 → 带出处引用，前端可用。</li>
+  <li><b>扩展功能已实现</b>：追问三级改写（passthrough / rule / llm），证据不足时明确拒答；LLM 改写待接入实测。</li>
+  <li><b>可观测性已实现</b>：每次请求一条 trace，记录各步骤耗时与关键中间量。</li>
+  <li><b>CI 已绿</b>：每次 push 自动跑 ruff + pytest + 检索评测，单次约 27 秒。</li>
+  <li><b>已归档 4 条失败与纠偏记录</b>，作为报告过程章节的原始素材。</li>
+  <li><b>待完成</b>：MCP 联调（Issue #5）、评测集扩到 25 题（#3）、LLM 改写对比（#4）、安全自查（#6）、报告合稿（#7）。</li>
+</ul>
+
+<div class="foot">
+  本文档与仓库 <code>docs/03-分工与排期.md</code> 同源，如有变更以仓库版本为准。生成日期 2026-12-03。
+</div>
+
+</body>
+</html>
