@@ -54,6 +54,9 @@ def ingest_file(
     chunks = []
     for page in pages:
         for chunk in chunk_text(page.text, settings.chunk_size, settings.chunk_overlap, page.page):
+            # 按页切片时每页都从 seq=0 开始，跨页会撞 chunk_id（doc:0 重复）
+            # 这里按文档全局重编号，保证 chunk_id 唯一
+            chunk.seq = len(chunks)
             chunks.append(chunk)
     if not chunks:
         raise loader.UnsupportedFile("切片结果为空，请检查文件内容")
