@@ -1,0 +1,15 @@
+{"question": "第二次作业要提交什么内容", "expect_title": "软件工程-课程说明"}
+{"question": "作业逾期了怎么扣分", "expect_title": "软件工程-课程说明"}
+{"question": "期末综合项目占总评多少分", "expect_title": "软件工程-课程说明"}
+{"question": "报告要写多少页", "expect_title": "软件工程-课程说明"}
+{"question": "小组答辩每组几个人", "expect_title": "软件工程-课程说明"}
+{"question": "实验一提交什么", "expect_title": "数据库系统-实验指导"}
+{"question": "左连接右表没有匹配会怎样", "expect_title": "数据库系统-实验指导"}
+{"question": "怎么用 EXPLAIN 看执行计划", "expect_title": "数据库系统-实验指导"}
+{"question": "实验报告需要包含哪几部分", "expect_title": "数据库系统-实验指导"}
+{"question": "期末考试允许带笔记吗", "expect_title": "人工智能导论-复习要点"}
+{"question": "决策树的信息增益怎么算", "expect_title": "人工智能导论-复习要点"}
+{"question": "卷积层输出尺寸计算公式", "expect_title": "人工智能导论-复习要点"}
+{"question": "食堂几点关门", "should_abstain": true}
+{"question": "量子计算机的退相干时间是多少", "should_abstain": true}
+{"question": "宿舍电费怎么交", "should_abstain": true}

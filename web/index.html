@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课程资料检索助手</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>课程资料检索助手</h1>
+      <span class="tag" id="llmTag">离线抽取模式</span>
+    </div>
+    <div class="meta" id="statsBar">资料 0 篇 · 切片 0 段</div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel library">
+      <h2>资料库</h2>
+      <form id="uploadForm" class="uploader">
+        <input type="text" id="course" name="course" placeholder="课程名（可选，如：软件工程）" maxlength="40" />
+        <label class="file-drop" id="fileDrop">
+          <input type="file" id="file" name="file" accept=".txt,.md,.markdown,.pdf,.docx" hidden />
+          <span id="fileLabel">选择或拖入文件 · txt / md / pdf / docx</span>
+        </label>
+        <button type="submit" id="uploadBtn">导入并建索引</button>
+      </form>
+      <div class="hint" id="uploadHint" role="status"></div>
+      <ul class="doc-list" id="docList"></ul>
+    </aside>
+
+    <section class="panel chat">
+      <div class="chat-head">
+        <h2>提问</h2>
+        <button type="button" class="ghost" id="resetBtn">新会话</button>
+      </div>
+      <div class="messages" id="messages">
+        <div class="msg assistant">
+          <div class="bubble">导入课程资料后开始提问。追问可以直接说「那它的评分标准呢？」，系统会结合上一轮自动补全。</div>
+        </div>
+      </div>
+      <form id="askForm" class="asker">
+        <textarea id="question" rows="2" maxlength="500" placeholder="例如：第二次作业的提交要求是什么？（Ctrl+Enter 发送）"></textarea>
+        <div class="ask-actions">
+          <button type="button" class="ghost" id="searchOnlyBtn">只检索</button>
+          <button type="submit" id="askBtn">提问</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="panel trace">
+      <h2>检索追踪</h2>
+      <div class="trace-summary" id="traceSummary">尚未发起请求</div>
+      <ol class="trace-steps" id="traceSteps"></ol>
+      <div class="trace-note" id="traceNote"></div>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
