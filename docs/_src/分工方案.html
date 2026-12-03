@@ -232,7 +232,7 @@
   <tr><td>开场与演示</td><td>曾理</td><td>30 秒讲问题，然后现场跑一遍：导入 → 提问 → 追问 → 拒答</td></tr>
   <tr><td>设计取舍</td><td>曾理 + 王文挺</td><td>为什么自建倒排不用 FTS5；打分公式为什么这么定</td></tr>
   <tr><td>扩展功能</td><td>李俊杰</td><td>改写三级降级、拒答阈值怎么调出来的、引用校验为什么必要</td></tr>
-  <tr><td>测试与安全</td><td>胡亿臣</td><td>26 个用例怎么分层、安全清单自查结果、剩余风险</td></tr>
+  <tr><td>测试与安全</td><td>胡亿臣</td><td>29 个用例怎么分层、安全清单自查结果、剩余风险</td></tr>
   <tr><td>复盘</td><td>曾理</td><td>两个具体失败案例 + 下一步迭代方向</td></tr>
 </table>
 
@@ -241,7 +241,7 @@
 <h2>七、当前进度（截至 2026-12-03）</h2>
 
 <div class="kv">
-  <div><span>自动化测试</span><strong>26 项</strong></div>
+  <div><span>自动化测试</span><strong>29 项</strong></div>
   <div><span>检索 Hit@3</span><strong>100%</strong></div>
   <div><span>检索 Hit@1</span><strong>92%</strong></div>
   <div><span>拒答正确率</span><strong>3/3</strong></div>
@@ -252,7 +252,7 @@
   <li><b>扩展功能已实现</b>：追问三级改写（passthrough / rule / llm），证据不足时明确拒答；LLM 改写待接入实测。</li>
   <li><b>可观测性已实现</b>：每次请求一条 trace，记录各步骤耗时与关键中间量。</li>
   <li><b>CI 已绿</b>：每次 push 自动跑 ruff + pytest + 检索评测，单次约 27 秒。</li>
-  <li><b>已归档 4 条失败与纠偏记录</b>，作为报告过程章节的原始素材。</li>
+  <li><b>已归档 6 条失败与纠偏记录</b>，作为报告过程章节的原始素材。</li>
   <li><b>待完成</b>：MCP 联调（Issue #5）、评测集扩到 25 题（#3）、LLM 改写对比（#4）、安全自查（#6）、报告合稿（#7）。</li>
 </ul>
 
