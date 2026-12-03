@@ -35,3 +35,5 @@ desktop.ini
 # 课程素材原件（有版权、且会让仓库变胖）
 *.zip
 !eval/corpus/*.zip
+# 渲染校对用的临时图
+docs/_src/chk*.png
