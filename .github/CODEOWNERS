@@ -1,0 +1,30 @@
+# 代码归属：PR 改动落到对应模块时自动请求负责人 Review
+# 后出现的规则覆盖前面的，顺序不要随意调整
+
+*                           @gyyyy6
+
+# M1 资料解析与索引（曾理）
+/app/ingest/                @gyyyy6
+/app/db.py                  @gyyyy6
+/app/config.py              @gyyyy6
+
+# M2 检索与引用（王文挺）
+/app/rag/retriever.py       @wwt1733
+/app/rag/terms.py           @wwt1733
+/eval/                      @wwt1733
+/scripts/run_eval.py        @wwt1733
+
+# M3 多轮追问与拒答（李俊杰）
+/app/rag/query_rewrite.py   @lirenlusi
+/app/rag/answer.py          @lirenlusi
+/app/rag/llm.py             @lirenlusi
+/mcp_server/                @lirenlusi
+
+# M4 前端、可观测与安全（胡亿臣）
+/web/                       @yesboy233
+/app/obs/                   @yesboy233
+/.github/                   @yesboy233
+
+# 共享：测试与文档由组长和对应模块负责人共同把关
+/tests/                     @gyyyy6 @yesboy233
+/docs/                      @gyyyy6

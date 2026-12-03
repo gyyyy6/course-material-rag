@@ -16,7 +16,7 @@
 
 ## 仓库与协作
 
-远程仓库：<https://github.com/gyyyy6/course-material-rag>（Private）
+远程仓库：<https://github.com/gyyyy6/course-material-rag>（Public）
 
 ```bash
 git clone https://github.com/gyyyy6/course-material-rag.git
@@ -26,7 +26,7 @@ git clone https://github.com/gyyyy6/course-material-rag.git
 - 协作者（Write 权限）：[@yesboy233](https://github.com/yesboy233)、[@lirenlusi](https://github.com/lirenlusi)、[@wwt1733](https://github.com/wwt1733)
 - CI：每次 push / PR 自动跑 `ruff` + `pytest` + 检索评测，失败不许合并
 - 协作规则见 [`CONTRIBUTING.md`](CONTRIBUTING.md)；分支命名 `feat/<模块>-<简述>`
-- 私有仓库的分支保护需 GitHub Pro，当前靠「PR 模板 + CI 必须绿 + 互审」约束
+- `main` 已开启分支保护：**必须 1 人 Review + CI 通过**才能合并，直接 push 会被拒绝；`CODEOWNERS` 自动指派模块负责人
 
 ## 快速开始
 
