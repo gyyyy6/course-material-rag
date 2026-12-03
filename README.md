@@ -23,6 +23,7 @@ git clone https://github.com/gyyyy6/course-material-rag.git
 ```
 
 - 任务看板：<https://github.com/gyyyy6/course-material-rag/issues>（7 个 Issue 按 M1~M4 打标签，可直接认领）
+- 协作者（Write 权限）：[@yesboy233](https://github.com/yesboy233)、[@lirenlusi](https://github.com/lirenlusi)、[@wwt1733](https://github.com/wwt1733)
 - CI：每次 push / PR 自动跑 `ruff` + `pytest` + 检索评测，失败不许合并
 - 协作规则见 [`CONTRIBUTING.md`](CONTRIBUTING.md)；分支命名 `feat/<模块>-<简述>`
 - 私有仓库的分支保护需 GitHub Pro，当前靠「PR 模板 + CI 必须绿 + 互审」约束
