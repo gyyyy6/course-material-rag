@@ -43,6 +43,12 @@ def rebuild() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--rebuild", action="store_true", help="清库并用 eval/corpus 重建")
+    parser.add_argument(
+        "--min-hit3",
+        type=float,
+        default=0.80,
+        help="Hit@3 下限，默认 0.80（对应 PRD §7 指标）。低于它才判失败，单题未命中只记录",
+    )
     args = parser.parse_args()
 
     if args.rebuild or not list_documents(settings):
@@ -53,7 +59,9 @@ def main() -> int:
     retrieval_cases = [c for c in cases if c.get("expect_title")]
     abstain_cases = [c for c in cases if c.get("should_abstain")]
     hit_at_1 = hit_at_3 = abstain_ok = 0
-    failures: list[str] = []
+    misses: list[str] = []
+    wrong_abstain: list[str] = []
+    false_abstain: list[str] = []
 
     for case in cases:
         hits = retriever.search(case["question"], settings, top_k=3)
@@ -65,7 +73,12 @@ def main() -> int:
             if any(expect in t for t in titles):
                 hit_at_3 += 1
             else:
-                failures.append(f"未命中  {case['question']}  期望《{expect}》 实际 {titles}")
+                misses.append(f"未命中  {case['question']}  期望《{expect}》 实际 {titles}")
+            
+            # PRD §7 还要求「相关问题拒答率 ≤ 10%」：能检索到的问题不能被拒答
+            res = answerer.answer(case["question"], hits, settings)
+            if res.abstained:
+                false_abstain.append(f"误拒  {case['question']}  reason={res.reason}")
         if case.get("should_abstain"):
             res = answerer.answer(case["question"], hits, settings)
             if res.abstained:
@@ -73,20 +86,32 @@ def main() -> int:
             else:
                 top = hits[0].score if hits else 0
                 wrong = titles[0] if titles else "-"
-                failures.append(f"未拒答  {case['question']}  top={top} 误中《{wrong}》")
+                wrong_abstain.append(f"未拒答  {case['question']}  top={top} 误中《{wrong}》")
 
     n_ret = len(retrieval_cases) or 1
+    hit3_rate = hit_at_3 / n_ret
+    false_rate = len(false_abstain) / n_ret
     print(
-        f"\n检索题 {len(retrieval_cases)}   Hit@1 {hit_at_1 / n_ret:.0%}   Hit@3 {hit_at_3 / n_ret:.0%}"
+        f"\n检索题 {len(retrieval_cases)}   Hit@1 {hit_at_1 / n_ret:.0%}   Hit@3 {hit3_rate:.0%}"
         f"\n拒答题 {len(abstain_cases)}   拒答正确 {abstain_ok}/{len(abstain_cases)}"
+        f"\n相关问题误拒 {len(false_abstain)}/{n_ret}（PRD 要求 ≤10%）"
     )
-    if failures:
-        print("\n失败用例：")
-        for f in failures:
+    if misses:
+        print("\n未命中（软失败，只记录，不判失败）：")
+        for f in misses:
             print("  -", f)
+    if wrong_abstain or false_abstain:
+        print("\n硬失败：")
+        for f in wrong_abstain + false_abstain:
+            print("  -", f)
+
+    ok = hit3_rate >= args.min_hit3 and not wrong_abstain and false_rate <= 0.10
+    if ok:
+        print(f"\n通过：Hit@3 {hit3_rate:.0%} ≥ 下限 {args.min_hit3:.0%}，拒答与误拒均达标。")
     else:
-        print("\n全部通过。")
-    return 0 if not failures else 1
+        print(f"\n未通过：Hit@3 {hit3_rate:.0%}，下限 {args.min_hit3:.0%}。")
+    return 0 if ok else 1
+
 
 
 if __name__ == "__main__":

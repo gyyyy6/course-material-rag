@@ -10,6 +10,16 @@
 {"question": "期末考试允许带笔记吗", "expect_title": "人工智能导论-复习要点"}
 {"question": "决策树的信息增益怎么算", "expect_title": "人工智能导论-复习要点"}
 {"question": "卷积层输出尺寸计算公式", "expect_title": "人工智能导论-复习要点"}
+{"question": "事务的隔离级别会带来哪些并发问题", "expect_title": "数据库系统-期末复习"}
+{"question": "BCNF 与第三范式有什么区别", "expect_title": "数据库系统-期末复习"}
+{"question": "决策树实验禁止使用哪个机器学习库", "expect_title": "人工智能导论-实验指导"}
+{"question": "手写数字识别实验的准确率要求是多少", "expect_title": "人工智能导论-实验指导"}
+{"question": "项目仓库的 README 必须包含哪些内容", "expect_title": "软件工程-项目模板"}
+{"question": "提交的压缩包怎么命名", "expect_title": "软件工程-项目模板"}
+{"question": "数据结构实验可以使用 STL 容器吗", "expect_title": "数据结构-课程说明"}
+{"question": "数据结构期末闭卷考试占总评多少", "expect_title": "数据结构-课程说明"}
 {"question": "食堂几点关门", "should_abstain": true}
 {"question": "量子计算机的退相干时间是多少", "should_abstain": true}
 {"question": "宿舍电费怎么交", "should_abstain": true}
+{"question": "图书馆开放时间到几点", "should_abstain": true}
+{"question": "奖学金评定需要什么条件", "should_abstain": true}
