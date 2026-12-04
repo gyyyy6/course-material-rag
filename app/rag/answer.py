@@ -95,6 +95,9 @@ def _check_citations(text: str, n_hits: int) -> tuple[bool, str]:
     marks = [int(m) for m in CITE_RE.findall(text)]
     if not marks:
         return False, "回答未标注任何来源编号"
+    if min(marks) < 1:
+        # 只判 max 的话 [0] 能混过去——编号从 1 开始，[0] 指向不存在的来源
+        return False, f"出现非法来源编号 [{min(marks)}]，编号从 1 开始"
     if max(marks) > n_hits:
         return False, f"出现越界来源编号 [{max(marks)}]，仅有 {n_hits} 条资料"
     return True, ""
