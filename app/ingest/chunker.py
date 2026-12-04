@@ -26,6 +26,16 @@ def _split_sentences(text: str) -> list[str]:
     return [p for p in parts if p]
 
 
+def _hard_split(sentence: str, size: int, overlap: int) -> list[str]:
+    """单句超过 size 时的兜底切分。
+
+    没有标点的长段落（表格转文本、代码注释、粘贴的公众号文章）切不出句子，
+    必须按字符硬切，否则会产出远超 size 的巨块，直接影响检索打分与上下文预算。
+    """
+    step = max(1, size - overlap)
+    return [sentence[i : i + size] for i in range(0, len(sentence), step)]
+
+
 def chunk_text(
     text: str,
     size: int = 400,
@@ -68,6 +78,14 @@ def chunk_text(
             buf, buf_len = [], 0
             continue
         for sentence in _split_sentences(line):
+            if len(sentence) > size:
+                # 单句就超长（无标点段落）：先落盘已有内容，再按字符硬切
+                flush()
+                buf, buf_len = [], 0
+                for piece in _hard_split(sentence, size, overlap):
+                    chunks.append(Chunk(seq=seq, text=piece, page=page, heading=heading))
+                    seq += 1
+                continue
             if buf_len + len(sentence) > size and buf_len > overlap:
                 flush()
             buf.append(sentence)

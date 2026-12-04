@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.ingest import loader
 from app.ingest.chunker import chunk_text
 from conftest import SAMPLE_SE
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def test_upload_creates_document_and_chunks(client, se_doc):
@@ -72,3 +76,41 @@ def test_chunk_text_keeps_heading_and_overlap():
 def test_chunk_text_rejects_bad_params(size, overlap):
     with pytest.raises(ValueError):
         chunk_text("内容", size=size, overlap=overlap)
+
+
+def test_chunk_text_hard_splits_unpunctuated_paragraph():
+    """没有标点的长段落必须按字符硬切，不能产出超长巨块。"""
+    text = "课程资料" * 600  # 2400 字，全无句号
+    chunks = chunk_text(text, size=400, overlap=80)
+    assert len(chunks) >= 5
+    assert max(len(c.text) for c in chunks) <= 400
+    # 硬切窗口之间要有重叠，避免答案正好落在切缝上被切开
+    assert all(a.text[-40:] in b.text[:120] for a, b in zip(chunks, chunks[1:], strict=False))
+
+
+def test_chunk_text_long_paragraph_keeps_following_sentence():
+    """硬切之后，后续正常句子不能被吞掉或错位。"""
+    text = "无标点长文" * 200 + "。\n课程资料检索助手的提交截止时间在第十七周。"
+    chunks = chunk_text(text, size=300, overlap=50)
+    tail = "".join(c.text for c in chunks)
+    assert "课程资料检索助手的提交截止时间在第十七周" in tail
+    assert len(chunks[-1].text) <= 300
+
+
+def test_pdf_page_number_reaches_citation(client):
+    """PDF 的页码要一路传到引用里，否则「第几页」就是假的。"""
+    raw = (FIXTURES / "two_pages.pdf").read_bytes()
+    res = client.post(
+        "/api/documents",
+        files={"file": ("课程说明.pdf", raw, "application/pdf")},
+        data={"course": "软件工程"},
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["n_chunks"] >= 2
+
+    body = client.post("/api/chat", json={"question": "期末综合项目占总评多少分"}).json()
+    assert body["abstained"] is False
+    citation = body["citations"][0]
+    assert citation["page"] == 2, f"页码应为 2，实际 {citation['page']}"
+    # 人看到的出处串也要带页码，不能只在结构化字段里有
+    assert "第2页" in body["answer"]

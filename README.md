@@ -8,7 +8,7 @@
 
 | 项 | 状态 |
 | --- | --- |
-| 核心流程（导入 → 检索 → 引用） | 已跑通，`26 passed`；评测 Hit@3 100%（12 题） |
+| 核心流程（导入 → 检索 → 引用） | 已跑通，`29 passed`；评测 Hit@3 100%（12 题） |
 | 扩展功能（多轮追问 + 证据不足拒答） | 已跑通（规则改写可用，LLM 改写待接入实测） |
 | 可观测性（每请求一条 trace） | 已跑通，前端可查看 |
 | MCP 工具封装 | 骨架已就绪，待联调 |
@@ -75,7 +75,7 @@ app/
   obs/trace.py         请求级 trace 记录
   main.py              FastAPI 路由
 web/                   原生 HTML/CSS/JS 前端（无构建链）
-tests/                 pytest，26 个用例
+tests/                 pytest，29 个用例
 eval/                  检索评测题集
 mcp_server/            MCP Server 封装
 docs/                  需求、设计、分工、规范、报告大纲

@@ -37,7 +37,8 @@ class Retrieved:
     def label(self) -> str:
         parts = [self.title]
         if self.page:
-            parts.append(f"p.{self.page}")
+            # 与 Prompt 里的出处写法统一为「第 N 页」，避免同一份回答出现 p.2 与 第2页 两套
+            parts.append(f"第{self.page}页")
         if self.heading:
             parts.append(self.heading)
         return " · ".join(parts)
