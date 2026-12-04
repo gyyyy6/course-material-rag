@@ -78,14 +78,51 @@ def test_chunk_text_rejects_bad_params(size, overlap):
         chunk_text("内容", size=size, overlap=overlap)
 
 
+def _long_unpunctuated(n: int = 600) -> str:
+    """非周期性的无标点长文。
+
+    原来用 `"课程资料" * 600`，周期只有 4 个字，任何 40 字子串都会在别处重复出现，
+    于是 `a.text[-40:] in b.text[:120]` 这种子串断言即使 overlap 真丢了也能通过
+    （实测 overlap=0 时断言仍然 True）。这里换成递增编号，只有真正重叠才会对上。
+    """
+    return "".join(f"第{i}段" for i in range(n))
+
+
 def test_chunk_text_hard_splits_unpunctuated_paragraph():
     """没有标点的长段落必须按字符硬切，不能产出超长巨块。"""
-    text = "课程资料" * 600  # 2400 字，全无句号
+    text = _long_unpunctuated()
     chunks = chunk_text(text, size=400, overlap=80)
     assert len(chunks) >= 5
     assert max(len(c.text) for c in chunks) <= 400
-    # 硬切窗口之间要有重叠，避免答案正好落在切缝上被切开
-    assert all(a.text[-40:] in b.text[:120] for a, b in zip(chunks, chunks[1:], strict=False))
+
+
+def test_chunk_text_hard_split_overlap_is_exact():
+    """相邻硬切块之间必须保留完整 overlap（精确相等，不用子串糊过去）。"""
+    text = _long_unpunctuated()
+    chunks = chunk_text(text, size=400, overlap=80)
+    for a, b in zip(chunks, chunks[1:], strict=False):
+        assert a.text[-80:] == b.text[:80], "相邻硬切块丢了 overlap"
+    # 拼回去能还原原文，说明既没吞字也没错位
+    assert chunks[0].text + "".join(c.text[80:] for c in chunks[1:]) == text
+
+
+def test_chunk_text_hard_split_keeps_overlap_with_previous_chunk():
+    """硬切块要与上一块正常切片重叠，不能因为 flush 把 tail 清掉就断了。"""
+    head = "开头一句。" * 10
+    chunks = chunk_text(head + _long_unpunctuated(400), size=400, overlap=80)
+    assert len(chunks) >= 2
+    assert chunks[1].text.startswith(chunks[0].text), "硬切首块没有带上上一块的尾部"
+
+
+def test_chunk_text_hard_split_has_no_redundant_tail_chunk():
+    """最后一窗已覆盖到句末就停，不能多出一块被前一块完全包含的内容。
+
+    1000 字 + size=400/overlap=80 时，旧实现按 range(0, n, 320) 切出
+    400/400/360/**40**，最后 40 字整块被前一块覆盖。
+    """
+    chunks = chunk_text(_long_unpunctuated(600)[:1000], size=400, overlap=80)
+    for prev, cur in zip(chunks, chunks[1:], strict=False):
+        assert cur.text not in prev.text, "出现被前一块完全覆盖的冗余切片"
 
 
 def test_chunk_text_long_paragraph_keeps_following_sentence():
