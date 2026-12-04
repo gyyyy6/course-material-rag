@@ -1,10 +1,12 @@
 """M4 安全自查用例（对应 Issue #6 验收条件）。
 
-三条路径：上传上限、资料内提示注入、响应安全头。
+四条路径：上传上限、资料内提示注入、响应安全头、前端渲染方式。
 """
 
 from __future__ import annotations
 
+import pathlib
+import re
 from dataclasses import replace
 
 import app.main as main_module
@@ -52,3 +54,26 @@ def test_response_carries_security_headers(client):
     csp = res.headers["Content-Security-Policy"]
     assert "default-src 'self'" in csp
     assert "script-src 'self'" in csp
+
+
+def test_frontend_never_assigns_inner_html():
+    """前端不得把外部文本拼进 innerHTML：这是 XSS 的唯一入口。
+
+    资料正文由用户导入，一份被投毒的 md 里写 `<img src=x onerror=...>`，
+    拼进 innerHTML 就会执行。判据看「赋值」而不是「出现的字样」，
+    因为文件头注释里合法地写着「禁止 innerHTML 拼接」。
+    """
+    web = pathlib.Path(__file__).resolve().parents[1] / "web"
+    scripts = sorted(web.glob("*.js")) + sorted(web.glob("*.html"))
+    assert scripts, "web/ 下没有可检查的前端文件"
+
+    forbidden = {
+        r"\.innerHTML\s*=": "innerHTML 赋值",
+        r"\.outerHTML\s*=": "outerHTML 赋值",
+        r"insertAdjacentHTML": "insertAdjacentHTML",
+        r"document\.write\(": "document.write",
+    }
+    for path in scripts:
+        src = path.read_text(encoding="utf-8")
+        for pattern, label in forbidden.items():
+            assert not re.search(pattern, src), f"{path.name} 出现 {label}"
