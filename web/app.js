@@ -161,11 +161,13 @@ function renderTrace(traceId, payload) {
   }
 }
 
-async function loadTrace(traceId) {
+// totalMs / note 由调用方传入：/api/trace 只回 steps 与 created_at，
+// 不带总耗时与改写策略，直接覆盖会把面板显示成「总耗时 - ms」。
+async function loadTrace(traceId, totalMs, note) {
   try {
     const data = await api(`/api/trace/${traceId}`);
-    renderTrace(traceId, { total_ms: null, steps: data.steps });
-    $("traceNote").textContent = `创建于 ${data.created_at}`;
+    renderTrace(traceId, { total_ms: totalMs ?? null, steps: data.steps });
+    $("traceNote").textContent = note || `创建于 ${data.created_at}`;
   } catch (err) {
     $("traceNote").textContent = err.message;
   }
@@ -201,9 +203,9 @@ function bindAsk() {
         notes.push(`改写为「${out.rewritten_query}」（${out.rewrite_strategy}）`);
       }
       if (out.notes && out.notes.length) notes.push(...out.notes);
+      const note = notes.join("；") || `策略：${out.strategy}`;
       renderTrace(out.trace_id, { total_ms: out.total_ms, steps: [] });
-      $("traceNote").textContent = notes.join("；") || `策略：${out.strategy}`;
-      await loadTrace(out.trace_id);
+      await loadTrace(out.trace_id, out.total_ms, note);
     } catch (err) {
       appendMessage("assistant", "请求失败：" + err.message, { abstain: true });
     } finally {
@@ -225,7 +227,7 @@ function bindAsk() {
         : "没有命中任何片段。";
       appendMessage("assistant", `检索「${query}」：\n${lines}`);
       renderTrace(out.trace_id, { total_ms: out.total_ms, steps: [] });
-      await loadTrace(out.trace_id);
+      await loadTrace(out.trace_id, out.total_ms);
     } catch (err) {
       appendMessage("assistant", "检索失败：" + err.message, { abstain: true });
     }

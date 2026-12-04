@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -29,6 +29,24 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="课程资料检索助手", version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(settings.web_dir)), name="static")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """安全响应头：防 MIME 嗅探、防被 iframe 嵌套、限制资源来源（CSP）。
+
+    前端没有任何内联脚本/样式，所以 CSP 可以收紧到 'self'，不需要 unsafe-inline。
+    """
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+        "script-src 'self'; connect-src 'self'",
+    )
+    return response
 
 
 def _now() -> str:
