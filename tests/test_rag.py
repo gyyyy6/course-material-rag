@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from app.rag.terms import is_followup, query_terms
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def test_search_returns_citation_fields(client, se_doc):
@@ -37,6 +41,25 @@ def test_search_respects_course_filter(client, two_docs):
 
 def test_search_out_of_range_top_k_rejected(client, se_doc):
     assert client.post("/api/search", json={"query": "作业", "top_k": 99}).status_code == 422
+
+
+def test_search_keeps_cross_page_chunks(client):
+    """跨页的相邻切片内容并不重叠，不能被去重逻辑当重复丢掉。
+
+    PR #8 把 seq 改成按文档全局重编号后，页 1 末块与页 2 首块的 seq 只差 1，
+    旧判重条件「同文档 + seq 相邻」会把第 1 页整块丢掉（Issue #9）。
+    """
+    raw = (FIXTURES / "two_pages.pdf").read_bytes()
+    res = client.post(
+        "/api/documents",
+        files={"file": ("课程说明.pdf", raw, "application/pdf")},
+        data={"course": "软件工程"},
+    )
+    assert res.status_code == 201, res.text
+
+    items = client.post("/api/search", json={"query": "提交 评分标准", "top_k": 5}).json()["items"]
+    pages = sorted({it["page"] for it in items if it["page"]})
+    assert pages == [1, 2], f"跨页切片被误判为重复丢掉，实际只回第 {pages} 页"
 
 
 def test_chat_answers_with_citations(client, se_doc):

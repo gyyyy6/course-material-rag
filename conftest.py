@@ -6,7 +6,8 @@ _TMP = tempfile.mkdtemp(prefix="cmr-test-")
 os.environ["CMR_DATA_DIR"] = _TMP
 os.environ["CMR_DB_PATH"] = os.path.join(_TMP, "test.sqlite3")
 os.environ["CMR_LLM_API_KEY"] = ""
-os.environ["CMR_ABSTAIN_THRESHOLD"] = "0.32"
+# 不覆盖 CMR_ABSTAIN_THRESHOLD：测试必须跑在实际发布的默认阈值上，
+# 否则阈值改了测试仍然绿，等于没测。
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

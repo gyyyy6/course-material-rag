@@ -31,9 +31,18 @@ def _hard_split(sentence: str, size: int, overlap: int) -> list[str]:
 
     没有标点的长段落（表格转文本、代码注释、粘贴的公众号文章）切不出句子，
     必须按字符硬切，否则会产出远超 size 的巨块，直接影响检索打分与上下文预算。
+    最后一窗已经覆盖到句末就停——按固定 range 步进会多切一块被前一块完全包含的
+    重复内容（1000 字会切出 400/400/360/40 这样的尾块）。
     """
     step = max(1, size - overlap)
-    return [sentence[i : i + size] for i in range(0, len(sentence), step)]
+    pieces: list[str] = []
+    start = 0
+    while start < len(sentence):
+        pieces.append(sentence[start : start + size])
+        if start + size >= len(sentence):
+            break
+        start += step
+    return pieces
 
 
 def chunk_text(
@@ -79,10 +88,13 @@ def chunk_text(
             continue
         for sentence in _split_sentences(line):
             if len(sentence) > size:
-                # 单句就超长（无标点段落）：先落盘已有内容，再按字符硬切
+                # 单句就超长（无标点段落）：先落盘已有内容，再按字符硬切。
+                # flush() 会把上一块的尾部留在 buf 里当重叠，硬切必须带上它，
+                # 否则「上一块」和「第一个硬切块」之间就断了重叠（Issue #9）。
                 flush()
+                carry = "".join(buf)
                 buf, buf_len = [], 0
-                for piece in _hard_split(sentence, size, overlap):
+                for piece in _hard_split(carry + sentence, size, overlap):
                     chunks.append(Chunk(seq=seq, text=piece, page=page, heading=heading))
                     seq += 1
                 continue
