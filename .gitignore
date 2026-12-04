@@ -35,5 +35,5 @@ desktop.ini
 # 课程素材原件（有版权、且会让仓库变胖）
 *.zip
 !eval/corpus/*.zip
-# 渲染校对用的临时图
-docs/_src/*.png   # 渲染校对用的临时图，源文件只有 分工方案.html
+# 渲染校对用的临时图（源文件只有 分工方案.html 与 课程项目报告.md/.html）
+docs/_src/*.png
