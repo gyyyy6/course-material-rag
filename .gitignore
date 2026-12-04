@@ -36,4 +36,4 @@ desktop.ini
 *.zip
 !eval/corpus/*.zip
 # 渲染校对用的临时图
-docs/_src/chk*.png
+docs/_src/*.png   # 渲染校对用的临时图，源文件只有 分工方案.html
