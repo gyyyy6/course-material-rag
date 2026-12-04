@@ -1532,6 +1532,7 @@ All checks passed!
 <p>XSS 这一项的用例是最后补的，补的过程本身说明了一个问题：之前只有「人工打开页面看有没有弹窗」和 <code>grep</code> 审查，<strong>两者都不进 CI</strong>，意味着下一个人改前端时如果写回 <code>innerHTML</code>，没有任何东西会红。补上的断言扫 <code>web/</code> 下的 js 与 html，禁止四类写法：<code>innerHTML</code> / <code>outerHTML</code> 赋值、<code>insertAdjacentHTML</code>、<code>document.write</code>。</p>
 <p>判据刻意写成「赋值」而不是「出现的字样」——文件头注释里合法地写着「禁止 innerHTML 拼接」，按字样判会误报。这条断言能防回归，但不能证明运行时一定安全（动态构造的 DOM 仍可能出问题），所以它和 4.6.3 的 CSP 是配套的，不是替代关系。</p>
 <p>提示注入那条用例值得多说一句它的判据：它不检查「模型有没有听话」，而是检查<strong>注入样本是否与问题无关</strong>——无关就不该被检索进引用，不该出现在回答里。这个判据比「看模型表现」稳定得多，因为它不依赖模型的随机性。</p>
+<p>依赖扫描的执行环境、完整输出与一个具体的坑（中文 Windows 下 pip-audit 按 GBK 读 <code>requirements.txt</code> 直接抛 <code>UnicodeDecodeError</code>，加 <code>PYTHONUTF8=1</code> 才过）另存为证据：<code>docs/过程证据/05-测试/m4_test_依赖安全扫描.md</code>。</p>
 <h2 id="54">5.4 检索质量评测</h2>
 <h3 id="541">5.4.1 单元测试测不到的地方</h3>
 <p>单元测试能证明「切成 400 字就是 400 字」「路径穿越被清成 basename」，
