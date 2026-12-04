@@ -16,6 +16,8 @@ from app.rag.terms import query_terms
 
 MAX_TERMS = 24
 SNIPPET_RADIUS = 120
+# 判重时要求两块实际重叠的字数下限；切片默认 overlap=80，取 20 留出余量
+DEDUPE_OVERLAP = 20
 
 
 @dataclass
@@ -159,11 +161,32 @@ def search(
     return _dedupe(results)[:top_k]
 
 
+def _shared_tail_head(a: str, b: str, limit: int = 200) -> int:
+    """a 的尾部与 b 的头部最长的公共片段长度，用来判断两块是否真的重叠。"""
+    a_tail = a[-limit:]
+    b_head = b[:limit]
+    for n in range(min(len(a_tail), len(b_head)), 0, -1):
+        if a_tail[-n:] == b_head[:n]:
+            return n
+    return 0
+
+
 def _dedupe(items: list[Retrieved]) -> list[Retrieved]:
-    """同一文档相邻切片内容高度重叠，只保留得分更高的那块。"""
+    """同一页内相邻切片内容高度重叠，只保留得分更高的那块。
+
+    判重必须同时满足「同页 + seq 相邻 + 文本确有重叠」：`indexer` 是逐页调用
+    `chunk_text` 的，页与页之间没有重叠窗口，跨页两块 seq 只差 1 但内容毫不相干。
+    只看 seq 会把下一页的内容整块当重复丢掉（Issue #9）。
+    """
     kept: list[Retrieved] = []
     for item in items:
-        if any(k.doc_id == item.doc_id and abs(k.seq - item.seq) <= 1 for k in kept):
-            continue
-        kept.append(item)
+        dup = any(
+            k.doc_id == item.doc_id
+            and k.page == item.page
+            and abs(k.seq - item.seq) <= 1
+            and _shared_tail_head(k.text, item.text) >= DEDUPE_OVERLAP
+            for k in kept
+        )
+        if not dup:
+            kept.append(item)
     return kept
