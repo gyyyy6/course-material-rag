@@ -1,7 +1,7 @@
-"""检索质量评测：对 eval/questions.jsonl 跑一遍，输出命中率与拒答准确率。
+"""检索质量与引用质量评测：对 eval/questions.jsonl 跑一遍，输出命中率、拒答、误拒与引用可点开率。
 
 用法：
-    python scripts/run_eval.py [--rebuild]
+    python scripts/run_eval.py [--rebuild] [--min-hit3 0.8]
 
 默认复用 data/cmr.sqlite3；--rebuild 会先清库再用 eval/corpus/ 重建，
 保证任何人跑出来的基线数字一致。
@@ -21,7 +21,7 @@ from app.config import settings  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.ingest.indexer import ingest_file, list_documents  # noqa: E402
 from app.rag import answer as answerer  # noqa: E402
-from app.rag import retriever  # noqa: E402
+from app.rag import citation_audit, retriever  # noqa: E402
 
 CORPUS = ROOT / "eval" / "corpus"
 CASES = ROOT / "eval" / "questions.jsonl"
@@ -62,10 +62,21 @@ def main() -> int:
     misses: list[str] = []
     wrong_abstain: list[str] = []
     false_abstain: list[str] = []
+    cite_ok = 0
+    cite_bad: list[str] = []
 
     for case in cases:
         hits = retriever.search(case["question"], settings, top_k=3)
         titles = [h.title for h in hits]
+        res = answerer.answer(case["question"], hits, settings)
+
+        # PRD §7「引用可点开率 100%」：每条回答的引用都要能落回真实片段
+        problems = citation_audit.audit(res.text, [c.as_dict() for c in res.citations], settings.db_path)
+        if problems:
+            cite_bad.append(f"引用不可点开  {case['question']}  {'；'.join(problems)}")
+        else:
+            cite_ok += 1
+
         expect = case.get("expect_title")
         if expect:
             if titles[:1] and expect in titles[0]:
@@ -74,13 +85,11 @@ def main() -> int:
                 hit_at_3 += 1
             else:
                 misses.append(f"未命中  {case['question']}  期望《{expect}》 实际 {titles}")
-            
+
             # PRD §7 还要求「相关问题拒答率 ≤ 10%」：能检索到的问题不能被拒答
-            res = answerer.answer(case["question"], hits, settings)
             if res.abstained:
                 false_abstain.append(f"误拒  {case['question']}  reason={res.reason}")
         if case.get("should_abstain"):
-            res = answerer.answer(case["question"], hits, settings)
             if res.abstained:
                 abstain_ok += 1
             else:
@@ -89,25 +98,30 @@ def main() -> int:
                 wrong_abstain.append(f"未拒答  {case['question']}  top={top} 误中《{wrong}》")
 
     n_ret = len(retrieval_cases) or 1
+    n_all = len(cases) or 1
     hit3_rate = hit_at_3 / n_ret
     false_rate = len(false_abstain) / n_ret
     print(
         f"\n检索题 {len(retrieval_cases)}   Hit@1 {hit_at_1 / n_ret:.0%}   Hit@3 {hit3_rate:.0%}"
         f"\n拒答题 {len(abstain_cases)}   拒答正确 {abstain_ok}/{len(abstain_cases)}"
         f"\n相关问题误拒 {len(false_abstain)}/{n_ret}（PRD 要求 ≤10%）"
+        f"\n引用可点开率 {cite_ok}/{n_all}（PRD 要求 100%）"
     )
     if misses:
         print("\n未命中（软失败，只记录，不判失败）：")
         for f in misses:
             print("  -", f)
-    if wrong_abstain or false_abstain:
+    if wrong_abstain or false_abstain or cite_bad:
         print("\n硬失败：")
-        for f in wrong_abstain + false_abstain:
+        for f in wrong_abstain + false_abstain + cite_bad:
             print("  -", f)
 
-    ok = hit3_rate >= args.min_hit3 and not wrong_abstain and false_rate <= 0.10
+    ok = hit3_rate >= args.min_hit3 and not wrong_abstain and false_rate <= 0.10 and not cite_bad
     if ok:
-        print(f"\n通过：Hit@3 {hit3_rate:.0%} ≥ 下限 {args.min_hit3:.0%}，拒答与误拒均达标。")
+        print(
+            f"\n通过：Hit@3 {hit3_rate:.0%} ≥ 下限 {args.min_hit3:.0%}，"
+            f"拒答、误拒、引用可点开率均达标。"
+        )
     else:
         print(f"\n未通过：Hit@3 {hit3_rate:.0%}，下限 {args.min_hit3:.0%}。")
     return 0 if ok else 1
