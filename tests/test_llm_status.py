@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import app.main as main_module
 
@@ -24,11 +25,26 @@ def test_health_reports_model_when_llm_is_on(client, monkeypatch):
     monkeypatch.setattr(
         main_module,
         "settings",
-        replace(main_module.settings, llm_api_key="sk-not-a-real-key"),
+        replace(
+            main_module.settings,
+            llm_api_key="sk-not-a-real-key",
+            llm_model="test-model-xyz",
+        ),
     )
     body = client.get("/api/health").json()
     assert body["llm"] is True
     assert body["llm_reason"] == ""
-    assert body["llm_model"] == main_module.settings.llm_model
+    # 断言的是 patch 进去的那个值，不是默认值——否则接口写死 "deepseek-chat" 也能过
+    assert body["llm_model"] == "test-model-xyz"
     # 响应里任何位置都不该出现 key 原文
     assert "sk-not-a-real-key" not in str(body)
+
+def test_llm_panel_has_two_hint_variants():
+    """面板必须同时备好「未接入」与「已接入」两段提示。
+
+    回归的是 review 指出的矛盾：已接入时面板还写着「去设置 CMR_LLM_API_KEY」。
+    这里只守 DOM 结构，真正的显隐由 renderLlmState 切换。
+    """
+    html = (Path(__file__).resolve().parents[1] / "web" / "index.html").read_text(encoding="utf-8")
+    assert 'id="llmHintOff"' in html
+    assert 'id="llmHintOn"' in html

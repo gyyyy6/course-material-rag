@@ -268,6 +268,9 @@ function renderLlmState(health) {
   $("llmWhy").textContent = live
     ? `模型：${health.llm_model || "-"}`
     : health.llm_reason || "未接入 API Key";
+  // 提示文案随状态切换：已接入时不能还写着「去设置 API Key」
+  $("llmHintOff").hidden = live;
+  $("llmHintOn").hidden = !live;
 }
 
 async function boot() {
