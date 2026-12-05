@@ -127,7 +127,9 @@ def test_trace_not_found(client):
 
 
 def test_health_reports_llm_off(client):
-    assert client.get("/api/health").json() == {"ok": True, "llm": False}
+    body = client.get("/api/health").json()
+    assert body["ok"] is True
+    assert body["llm"] is False
 
 
 @pytest.mark.parametrize(

@@ -72,7 +72,15 @@ def index() -> FileResponse:
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "llm": settings.llm_enabled}
+    """健康检查同时作为「LLM 能力状态」接口：不返回任何密钥内容。"""
+    enabled = settings.llm_enabled
+    return {
+        "ok": True,
+        "llm": enabled,
+        # 只说明「为什么不可用」，不暴露 key 本身；接了 key 之后这两个字段自动为空
+        "llm_reason": "" if enabled else "未接入 API Key：设置 CMR_LLM_API_KEY 后重启服务即可启用",
+        "llm_model": settings.llm_model if enabled else "",
+    }
 
 
 @app.get("/api/stats")
