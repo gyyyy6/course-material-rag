@@ -143,3 +143,18 @@ def test_query_terms_drop_stopwords():
     assert "请问" not in terms
     assert "什么" not in terms
     assert "作业" in terms
+
+
+def test_title_signal_outweighs_noise_bigrams(client, two_docs):
+    """标题命中的文档要排第一，不能被分词噪声稀释。
+
+    短问句里天然产生大量跨词二元组（「个表」「么连」「统中」），它们全局
+    df=0 却因 df 兜底拿到最高权重。「数据库系统怎么连接两个表」在修复前
+    top1 是《数据结构-课程说明》（只靠「数据」「两个」两个泛词），正确文档
+    排第二且分数低于拒答阈值。
+    """
+    res = client.post("/api/search", json={"query": "数据库系统怎么连接两个表", "top_k": 3})
+    assert res.status_code == 200
+    items = res.json()["items"]
+    assert items, "噪声词多的问句不应一个候选都召回不到"
+    assert items[0]["title"] == "数据库实验一", f"top1 应为标题命中的文档，实际 {items[0]['title']}"
