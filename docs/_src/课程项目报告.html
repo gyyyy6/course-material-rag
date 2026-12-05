@@ -1870,7 +1870,7 @@ All checks passed!
 </tr>
 </tbody>
 </table>
-<p>代码量口径：<code>app/</code> 1457 行 + <code>web/</code> 480 行 + <code>tests/</code> 577 行 + <code>scripts/</code> 407 行 + <code>mcp_server/</code> 186 行 = 3107 行（不含文档与配置）。按文件归属到人，不按 git 作者——所有提交都从组长账号发出，按作者统计会把四个人的活全算给一个人：M1 拿 <code>app/*.py</code> 与 <code>app/ingest/</code>、<code>test_ingest.py</code>；M2 拿 <code>app/rag/</code> 的检索、回答与引用审计四个文件、<code>test_rag.py</code>、<code>run_eval.py</code>；M3 拿 <code>query_rewrite.py</code>、<code>llm.py</code>、<code>test_m3_llm.py</code>、<code>mcp_server/</code>、<code>verify_mcp.py</code>；M4 拿 <code>app/obs/</code>、<code>web/</code> 与其余三个测试文件。M3 的 726 行里有约 100 行是组长补的 <code>get_document</code> 与脚本断言，逐项列在 <code>docs/过程证据/05-测试/m3_test_mcp联调.md</code>。</p>
+<p>代码量口径：<code>app/</code> 1457 行 + <code>web/</code> 480 行 + <code>tests/</code> 577 行 + <code>scripts/</code> 407 行 + <code>mcp_server/</code> 186 行 = 3107 行（不含文档与配置）。按文件归属到人，不按 git 作者——所有 PR 都从组长名下的分支提出（组员没有独立 fork 与提 PR 记录），PR 级看不出是谁；但分支内的 commit 保留了各人署名：曾理 73、王文挺 13、胡亿臣 8、李俊杰 3。两套口径的差额来自代提交与补口，逐 PR 对照见 <code>docs/过程证据/07-分工/分工证明索引.md</code>：M1 拿 <code>app/*.py</code> 与 <code>app/ingest/</code>、<code>test_ingest.py</code>；M2 拿 <code>app/rag/</code> 的检索、回答与引用审计四个文件、<code>test_rag.py</code>、<code>run_eval.py</code>；M3 拿 <code>query_rewrite.py</code>、<code>llm.py</code>、<code>test_m3_llm.py</code>、<code>mcp_server/</code>、<code>verify_mcp.py</code>；M4 拿 <code>app/obs/</code>、<code>web/</code> 与其余三个测试文件。M3 的 726 行里有约 100 行是组长补的 <code>get_document</code> 与脚本断言，逐项列在 <code>docs/过程证据/05-测试/m3_test_mcp联调.md</code>。</p>
 <h2 id="62">6.2 迭代记录</h2>
 <p>排期按 4 周（W1~W4）设计，但实际开发集中在 2026-12-03 20:22 至 12-04 18:30 的 22 小时内。下表按批次如实填写，<strong>不把批次改写成周，也不事后缩表</strong>。</p>
 <table>
@@ -1960,8 +1960,8 @@ docs/&lt;主题&gt;
 </tr>
 <tr>
 <td>过程证据</td>
-<td>14 份</td>
-<td>9 条失败与纠偏 + 4 条测试审计 + 1 条互审 + 群通知</td>
+<td>15 份</td>
+<td>9 条失败与纠偏 + 4 条测试审计 + 1 条互审 + 1 条分工索引 + 群通知</td>
 </tr>
 </tbody>
 </table>
@@ -2156,12 +2156,12 @@ docs/&lt;主题&gt;
 <td>202421315056</td>
 <td>M4 前端、观测、安全</td>
 <td>729</td>
-<td>#15、#18、#20、#21、#26</td>
+<td>#15、#18、#20、#21、#26、#30</td>
 <td>5.1~5.3、4.6、5 章复核</td>
 </tr>
 </tbody>
 </table>
-<p>代码行数含测试与脚本，不含文档，口径见 6.1。MCP 主体由李俊杰完成（#27：两代 SDK 兼容、三个根因定位、联调脚本），四条验收缺口（<code>get_document</code>、schema 断言、README、CI job）由组长补口，逐项列在 <code>m3_test_mcp联调.md</code>；Issue #4 的 A/B 在 12-05 收口，结论是 rule 与 llm 打平。</p>
+<p>代码行数含测试与脚本，不含文档，口径见 6.1。表中按文件归属算；若按 commit 署名累加，则是曾理 2349、王文挺 280、李俊杰 380、胡亿臣 97——差额来自组长代提交的 <code>web/</code> 与 MCP 补口，逐 PR 对照见 <code>07-分工/分工证明索引.md</code>。MCP 主体由李俊杰完成（#27：两代 SDK 兼容、三个根因定位、联调脚本），四条验收缺口（<code>get_document</code>、schema 断言、README、CI job）由组长补口，逐项列在 <code>m3_test_mcp联调.md</code>；Issue #4 的 A/B 在 12-05 收口，结论是 rule 与 llm 打平。</p>
 <h2 id="c">附录 C　过程证据索引</h2>
 <pre><code>docs/过程证据/
 ├── 00-群通知/          2 组截图 + 交接表（老师要求的沟通留痕）
@@ -2170,7 +2170,8 @@ docs/&lt;主题&gt;
 │   m2：idf未登录词、跨页相邻块被当重复　　m3：规则改写无语义扩展
 │   m4：trace总耗时被覆盖成横杠、pip-audit按GBK解码requirements
 ├── 05-测试/            4 条（引用可点开率自动化、评测集扩容与阈值重标、依赖安全扫描、MCP 联调）
-└── 06-合并/            1 条（PR #8 互审与合入）
+├── 06-合并/            1 条（PR #8 互审与合入）
+└── 07-分工/            1 条（分工证明索引：25 个 PR 的分支、署名、改动逐条对照）
 </code></pre>
 <h2 id="d">附录 D　运行说明与接口</h2>
 <pre><code class="language-bash">python -m venv .venv &amp;&amp; source .venv/bin/activate
@@ -2181,4 +2182,4 @@ python scripts/run_eval.py         # 打印 Hit@ / 拒答 / 引用审计
 </code></pre>
 <p>无数据库迁移脚本：<code>init_db()</code> 启动时 <code>CREATE TABLE IF NOT EXISTS</code>，删 <code>data/</code> 即回到初始状态——对演示是一键复位，对生产则无法演进 schema。</p>
 <p><strong>接口一览</strong>：<code>GET /api/health</code>、<code>GET /api/stats</code>、<code>GET/POST /api/documents</code>、<code>DELETE /api/documents/{id}</code>、<code>POST /api/search</code>、<code>POST /api/chat</code>、<code>GET /api/trace/{id}</code>。错误约定：业务错误返回 <code>{"detail": "中文可读原因"}</code>，参数校验失败由 FastAPI 返回 422。</p>
-<p><strong>性能</strong>：单次检索 &lt; 20 ms（千块级），端到端 &lt; 100 ms（离线抽取），20MB PDF 解析 1~2 s；切片到十万时瓶颈是 <code>df</code> 的全表聚合，需预先物化词项文档频率。</p></body></html>
+<p><strong>性能</strong>：单次检索 &lt; 20 ms、端到端 &lt; 100 ms（离线抽取）、20MB PDF 解析 1~2 s；切片到十万时瓶颈在 <code>df</code> 全表聚合。</p></body></html>
