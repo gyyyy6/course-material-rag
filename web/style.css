@@ -69,6 +69,15 @@ button.tag:hover { filter: brightness(.96); }
   border-radius: 4px;
   background: #f2f4f7;
 }
+/* 窄屏：标签本身靠近视口右侧，left:0 会让面板右缘溢出。
+   改为贴着标签右缘展开，向左延伸。 */
+@media (max-width: 720px) {
+  .llm-panel {
+    left: auto;
+    right: 0;
+    width: min(280px, calc(100vw - 24px));
+  }
+}
 .tag.live { background: #e8f7ee; color: #17794a; }
 .meta { color: var(--muted); font-size: 12px; }
 
