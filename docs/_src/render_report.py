@@ -20,11 +20,11 @@ PDF = ROOT / "docs" / "课程项目报告.pdf"
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
 CSS = """
-@page { size: A4; margin: 13mm 12mm 13mm 12mm; }
+@page { size: A4; margin: 12mm 11mm 12mm 11mm; }
 * { box-sizing: border-box; }
 body {
   font-family: "Microsoft YaHei", "PingFang SC", "Source Han Sans SC", sans-serif;
-  font-size: 9.6pt; line-height: 1.5; color: #1a1a1a; margin: 0;
+  font-size: 9.4pt; line-height: 1.47; color: #1a1a1a; margin: 0;
   text-align: justify; word-break: break-word;
 }
 h1 {
