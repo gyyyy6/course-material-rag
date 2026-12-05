@@ -59,6 +59,8 @@ table {
 }
 th, td { border: 0.5pt solid #bbb; padding: 2.6pt 4pt; vertical-align: top; text-align: left; }
 th { background: #eee; font-weight: 600; white-space: nowrap; }
+td:first-child code { white-space: nowrap; }
+td:first-child { min-width: 3.6em; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
 blockquote {

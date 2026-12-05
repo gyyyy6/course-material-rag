@@ -38,6 +38,8 @@ table {
 }
 th, td { border: 0.5pt solid #bbb; padding: 2.6pt 4pt; vertical-align: top; text-align: left; }
 th { background: #eee; font-weight: 600; white-space: nowrap; }
+td:first-child code { white-space: nowrap; }
+td:first-child { min-width: 3.6em; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
 blockquote {
@@ -56,8 +58,8 @@ a { color: #1a4d8f; text-decoration: none; }
 <h2 id="_2">摘要</h2>
 <p>课程资料分散在 PPT、作业 PDF、群通知与往届笔记四类载体上，学生确认「第二次作业交什么」这样的小事，平均要花 4 分钟，且常常无法判断看到的是不是最新版。通用聊天机器人能给出流畅答案，但对这类「有唯一正确答案、答案就在文档里」的问题，流畅本身是风险。</p>
 <p>本项目实现一个<strong>必须指得出原文的本地检索器</strong>：资料导入后按 400 字切片、80 字重叠建索引；检索用自建中文二元切分与 IDF 加权覆盖率打分，不依赖分词器与外部服务；回答以抽取式为主、LLM 为可选增强，输出前经三层引用校验，证据不足时显式拒答。扩展功能做了两件事——多轮追问的三级改写降级（passthrough / rule / llm，无 Key 也能工作），以及把拒答阈值从拍脑袋的 0.5 标定到 0.17 的证据不足拒答。</p>
-<p>结果：46 条测试全绿（单元 23 / 接口 23），ruff 零告警；在 7 篇语料、20 道检索题 + 5 条诱饵题上，Hit@1 85%、Hit@3 95%、诱饵题拒答 5/5、相关问题误拒 1/20、引用可点开率 25/25（自动审计，非人工抽查）；离线模式端到端延迟 &lt; 100 ms。</p>
-<p>过程中归档 9 条失败与纠偏记录，其中 8 条是 AI 给的实现或命令在真实运行里不成立（跨页主键撞车、无标点不分块、GBK 解码失败等），不是语法错误。开发集中在 22 小时内完成，21 个 PR 全部合入；MCP 联调一度停摆，最终由组长补掉四条验收缺口后收口（#27），LLM 改写 A/B 至今未闭环——报告如实记录，而非把「差点做完」写成「已完成」。</p>
+<p>结果：51 条测试全绿（单元 23 / 接口 28），ruff 零告警；在 7 篇语料、20 道检索题 + 5 条诱饵题上，Hit@1 85%、Hit@3 95%、诱饵题拒答 5/5、相关问题误拒 1/20、引用可点开率 25/25（自动审计，非人工抽查）；离线模式端到端延迟 &lt; 100 ms。</p>
+<p>过程中归档 9 条失败与纠偏记录，其中 8 条是 AI 给的实现或命令在真实运行里不成立（跨页主键撞车、无标点不分块、GBK 解码失败等），不是语法错误。开发集中在 22 小时内完成，24 个 PR 全部合入；MCP 联调一度停摆，最终由组长补掉四条验收缺口后收口（#27）；LLM 改写 A/B 直到交付当天才闭环，结论是 rule 与 llm 打平、瓶颈在追问判定召回，默认路径不接 llm——报告如实记录这些缺口，而非把「差点做完」写成「已完成」。</p>
 <hr />
 <h1 id="1">第 1 章 需求与范围</h1>
 <blockquote>
@@ -582,7 +584,8 @@ score    = 0.75 × coverage + 0.25 × density
 </table>
 <p>追问判定用规则：长度 ≤ 12 且以「那 / 还有 / 它 / 这个 / 上面 / 刚才」等开头。规则简单到可以单测，比调一个分类器更可控。</p>
 <p>三级不是「越好越用」，而是<strong>按可用性降级</strong>：没有 Key 也能工作，Key 挂了自动退回规则，规则判错也只是改写不理想而不是报错。降级路径本身有测试覆盖，否则等线上挂了才发现。</p>
-<p>规则的已知天花板很具体：拼上「第二次作业」后，查询变成「第二次作业 占多少分」，但资料里对应的是《评分标准》一节的「期末综合项目占总评 40 分」，字面没有任何重叠，规则改写救不回来。这正是需要 LLM 的位置，也是 Issue #4 要做 A/B 对比的原因——但截至交付，这一项仍未跑通真实 Key，是本文档如实记录的未闭环项。</p>
+<p>规则的已知天花板很具体：拼上「第二次作业」后，查询变成「第二次作业 占多少分」，但资料里对应的是《评分标准》一节的「期末综合项目占总评 40 分」，字面没有任何重叠，规则改写救不回来——这正是设计里给 LLM 留位置的原因。</p>
+<p>接上真实 Key 之后（Issue #4）这组对比给出了反直觉的答案：强制改写时 rule 与 llm 打平（Hit@1 都是 4/5、误拒都是 1/5），llm 还多了一种失败模式（把「决策树怎么选分裂特征」改成「卷积层输出尺寸公式」，话题整条被替换，指标上看不出来）；不强制改写时误拒升到 3/5，因为 5 条里 3 条没被判成追问，改写器根本没被调用。瓶颈在追问判定的召回，不在改写方式，所以默认路径仍走 passthrough / rule，数据见 Issue #4 与 7.5.3。</p>
 <h3 id="252">2.5.2 拒答判定</h3>
 <pre><code>无召回              → 拒答 reason=zero_hit
 top1.score &lt; 0.17   → 拒答 reason=low_score，回显得分与阈值
@@ -1044,7 +1047,7 @@ weights = {t: math.log(1 + total / max(0.5, float(df_map.get(t, 0)))) for t in t
 </tr>
 <tr>
 <td>最终用例总数</td>
-<td>46（单元 23 / 接口 23）</td>
+<td>51（单元 23 / 接口 28）</td>
 <td>CI</td>
 </tr>
 </tbody>
@@ -1340,7 +1343,7 @@ return &quot; · &quot;.join(parts)
 <tbody>
 <tr>
 <td>单元 + 接口测试</td>
-<td>46 passed</td>
+<td>51 passed</td>
 <td><code>python -m pytest</code></td>
 </tr>
 <tr>
@@ -1373,10 +1376,10 @@ return &quot; · &quot;.join(parts)
 <blockquote>
 <p><strong>本章主笔</strong>：胡亿臣（M4）。5.4 检索质量评测、5.5 引用可点开率、5.6 CI 门禁由王文挺（M2）撰写；
 5.1~5.3、5.7 的占位由组长在合稿阶段按 <code>docs/05-测试与安全计划.md</code> 与实测结果补齐，<strong>待胡亿臣复核</strong>。
-数字口径：PR #10~#22 全部合入后（46 个用例），2026-12-04 于 <code>main</code> 实测。</p>
+数字口径：PR #10~#33 全部合入后（51 个用例），2026-12-05 于 <code>main</code> 实测。</p>
 </blockquote>
 <h2 id="51">5.1 测试分层</h2>
-<p>46 条用例分两层，各自回答不同的问题：</p>
+<p>51 条用例分两层，各自回答不同的问题：</p>
 <table>
 <thead>
 <tr>
@@ -1395,8 +1398,8 @@ return &quot; · &quot;.join(parts)
 </tr>
 <tr>
 <td>接口</td>
-<td>全部 REST 端点的正常与错误路径（含 PDF 页码端到端、跨页召回、安全头、trace 面板）</td>
-<td>23</td>
+<td>全部 REST 端点的正常与错误路径（含 PDF 页码端到端、跨页召回、安全头、trace 面板、LLM 改写与降级路径）</td>
+<td>28</td>
 <td>「用户能触发的每条路径有没有兜住」</td>
 </tr>
 <tr>
@@ -1456,16 +1459,22 @@ return &quot; · &quot;.join(parts)
 <td>trace 每步都带耗时</td>
 <td>可观测</td>
 </tr>
+<tr>
+<td><code>test_m3_llm.py</code></td>
+<td>5</td>
+<td>LLM 路径：改写生效、模型判定「无需改写」时判定留在 trace、空串与超长回退、调用抛错降级、拒答（<code>llm.chat</code> 全部 monkeypatch，不访问网络）</td>
+<td>F6、AC-8</td>
+</tr>
 </tbody>
 </table>
 <pre><code>$ python -m pytest
-46 passed, 1 warning in 2.10s
+51 passed in 2.4s
 $ python -m ruff check .
 All checks passed!
 </code></pre>
-<p>那条 warning 是 starlette 提示 <code>httpx</code> 的 TestClient 已弃用、建议改用 <code>httpx2</code>，属于依赖侧提示，不影响用例结论，未做处理（改测试客户端会牵连 23 条接口用例，收益不足）。</p>
+<p>CI 的 Python 3.12 环境还会打两条依赖侧的弃用提示（starlette 建议改用 <code>httpx2</code>、fastapi 的 <code>opentelemetry._logs</code> 已弃用），本地 3.13 不复现，与用例结论无关；改客户端会牵连 28 条接口用例，收益不足，未处理。</p>
 <p>这里有两件事值得单独说：</p>
-<p><strong>用例数是「缺陷驱动」增长的，不是覆盖率驱动。</strong> 26 → 29（补多页 PDF 与硬切）→ 45（补引用审计、跨页召回、安全头、提示注入）→ 46（补前端 <code>innerHTML</code> 断言）。每一次增长都对应一个真实缺陷或一条新增验收条件；没有一条是为了把数字凑大而写的。</p>
+<p><strong>用例数是「缺陷驱动」增长的，不是覆盖率驱动。</strong> 26 → 29（补多页 PDF 与硬切）→ 45（补引用审计、跨页召回、安全头、提示注入）→ 46（补前端 <code>innerHTML</code> 断言）→ 51（补 LLM 路径 5 条，此前一条都没有）。每一次增长都对应一个真实缺陷或一条新增验收条件；没有一条是为了把数字凑大而写的。</p>
 <p><strong><code>test_ingest.py</code> 里硬切相关有 4 条</strong>，而不是最初那一条。第一条只断言「切成多块且每块不超长」，跑通后立刻发现它盖不住三个边界：块间重叠是否<strong>精确</strong>等于 <code>overlap</code>、硬切块与上一个正常块是否<strong>连续</strong>、末尾是否产出<strong>冗余的尾巴块</strong>。三条各写一个用例，其中两条当场红——<code>_hard_split</code> 的第一版在末尾确实多吐了一个短块。</p>
 <h2 id="53">5.3 安全自查</h2>
 <table>
@@ -1794,9 +1803,9 @@ All checks passed!
 <td>本机单用户场景；改为流式读取需重写上传路径（<code>app/main.py</code> + <code>indexer</code>），属 M1 文件，本轮不改</td>
 </tr>
 <tr>
-<td>LLM 改写链路未跑通真实 Key</td>
-<td>三级降级里的 <code>llm</code> 一级没有线上验证，只有单测覆盖降级路径</td>
-<td>Issue #4 未闭环，报告不如实写成「已完成」</td>
+<td>LLM 改写链路只在桩上验证</td>
+<td>三级降级里的 <code>llm</code> 一级有 5 条用例（<code>llm.chat</code> 全部 monkeypatch），真机只有 12-05 借 key 跑的一次 A/B</td>
+<td>Issue #4 的结论：rule 与 llm 打平，默认路径不接 llm；桩上验证不能替代真实调用，见 7.5.3</td>
 </tr>
 </tbody>
 </table>
@@ -1861,7 +1870,7 @@ All checks passed!
 </tr>
 </tbody>
 </table>
-<p>代码量口径：<code>app/</code> 1419 行 + <code>web/</code> 480 行 + <code>tests/</code> 466 行 + <code>scripts/</code> 407 行 + <code>mcp_server/</code> 186 行 = 2958 行（不含文档与配置）。按文件归属到人，不按 git 作者——所有提交都从组长账号发出，按作者统计会把四个人的活全算给一个人：M1 拿 <code>app/*.py</code> 与 <code>app/ingest/</code>、<code>test_ingest.py</code>；M2 拿 <code>app/rag/</code> 的检索、回答与引用审计四个文件、<code>test_rag.py</code>、<code>run_eval.py</code>；M3 拿 <code>query_rewrite.py</code>、<code>llm.py</code>、<code>mcp_server/</code>、<code>verify_mcp.py</code>；M4 拿 <code>app/obs/</code>、<code>web/</code> 与其余三个测试文件。M3 的 577 行里有约 100 行是组长补的 <code>get_document</code> 与脚本断言，逐项列在 <code>docs/过程证据/05-测试/m3_test_mcp联调.md</code>。</p>
+<p>代码量口径：<code>app/</code> 1457 行 + <code>web/</code> 480 行 + <code>tests/</code> 577 行 + <code>scripts/</code> 407 行 + <code>mcp_server/</code> 186 行 = 3107 行（不含文档与配置）。按文件归属到人，不按 git 作者——所有提交都从组长账号发出，按作者统计会把四个人的活全算给一个人：M1 拿 <code>app/*.py</code> 与 <code>app/ingest/</code>、<code>test_ingest.py</code>；M2 拿 <code>app/rag/</code> 的检索、回答与引用审计四个文件、<code>test_rag.py</code>、<code>run_eval.py</code>；M3 拿 <code>query_rewrite.py</code>、<code>llm.py</code>、<code>test_m3_llm.py</code>、<code>mcp_server/</code>、<code>verify_mcp.py</code>；M4 拿 <code>app/obs/</code>、<code>web/</code> 与其余三个测试文件。M3 的 726 行里有约 100 行是组长补的 <code>get_document</code> 与脚本断言，逐项列在 <code>docs/过程证据/05-测试/m3_test_mcp联调.md</code>。</p>
 <h2 id="62">6.2 迭代记录</h2>
 <p>排期按 4 周（W1~W4）设计，但实际开发集中在 2026-12-03 20:22 至 12-04 18:30 的 22 小时内。下表按批次如实填写，<strong>不把批次改写成周，也不事后缩表</strong>。</p>
 <table>
@@ -1890,7 +1899,7 @@ All checks passed!
 <td>W3 扩展</td>
 <td>M3 接 LLM、MCP 跑通；M4 trace 面板与安全自查</td>
 <td>M4 提交 PR #15：修 trace 面板丢失 <code>total_ms</code> 与 <code>rewrite_strategy</code>，补 CSP 等安全响应头与 4 个用例</td>
-<td>M3 的 #4（LLM A/B）、#5（MCP 联调）未提交：#5 拖到 W4，由组长补四条验收缺口后合入（#27）；#4 至今未闭环，<code>llm.py</code> 停在「有实现、无真实 Key 跑通记录」</td>
+<td>M3 的 #4（LLM A/B）、#5（MCP 联调）未提交：#5 拖到 W4，由组长补四条验收缺口后合入（#27）；#4 迟到 12-05 才闭环，结论是 rule 与 llm 打平、瓶颈在追问判定召回，默认路径不接 llm（见 7.5.3）</td>
 </tr>
 <tr>
 <td>W4 收尾</td>
@@ -1900,7 +1909,7 @@ All checks passed!
 </tr>
 </tbody>
 </table>
-<p>这张表里最该被看到的是 W2、W3 两行的「偏差原因」：承诺是按 4 周排的，实际只有 2 天，<strong>但我们没有在发现时间不够时下调承诺</strong>，于是 W3 的 M3 只有一半落地——#5 拖到 W4 由组长补口，#4 至今未闭环。这是排期管理上的判断失误，不是执行问题——详见 7.2。</p>
+<p>这张表里最该被看到的是 W2、W3 两行的「偏差原因」：承诺是按 4 周排的，实际只有 2 天，<strong>但我们没有在发现时间不够时下调承诺</strong>，于是 W3 的 M3 只有一半落地——#5 拖到 W4 由组长补口，#4 直到交付当天才闭环。这是排期管理上的判断失误，不是执行问题——详见 7.2。</p>
 <h2 id="63">6.3 协作机制</h2>
 <h3 id="631">6.3.1 分支与合并</h3>
 <pre><code>main                保护分支：1 人 Review + CI 必须绿；组员直接 push 被拒
@@ -1911,7 +1920,7 @@ docs/&lt;主题&gt;
 <p>分支保护的配置里有一处刻意的非默认值：<code>enforce_admins=false</code>。含义是<strong>组长账号保留应急绕过权</strong>，用于 CI 配置本身出问题时。这个权限在本项目里被使用了 3 次（PR #16 与两次文档直推），每一次都在 GitHub 上留下 <code>Bypassed rule violations</code> 记录，并在 PR 描述里写明原因。<strong>保留绕过权的同时留痕</strong>，比假装它不存在更可靠——完全不设绕过权的结果通常是临时关闭保护再打开，那样反而没有任何记录。</p>
 <h3 id="632-pr-review">6.3.2 PR 与 Review</h3>
 <p>四条规则：一个 PR 只做一件事（改动 &gt; 400 行先拆）；描述必填模板，含「AI 参与情况」一栏；至少 1 人 Review 且不能自己合自己的 PR；合并前本地 <code>pytest</code> 全绿、CI 必须红转绿。</p>
-<p>Review 轮值设计为 M1↔M2、M3↔M4 互审，跨模块改动由组长终审。实际执行情况（21 个 PR 逐个核过合并人）：3 个由组员互审后合入——#8 王文挺 review 曾理的 M1 改动（意见与结论归档在 <code>docs/过程证据/06-合并/</code>），#19、#24 由胡亿臣 review 并点合并；15 个组员 PR 由组长终审合并；另有 3 个组长自己的 PR（#16、#17、#29）由本人合并，与「不能自己合自己的 PR」这条规则不符。<strong>这是实际执行与设计的偏差，如实记录。</strong></p>
+<p>Review 轮值设计为 M1↔M2、M3↔M4 互审，跨模块改动由组长终审。实际执行情况（24 个 PR 逐个核过合并人）：3 个由组员互审后合入——#8 王文挺 review 曾理的 M1 改动（意见与结论归档在 <code>docs/过程证据/06-合并/</code>），#19、#24 由胡亿臣 review 并点合并；17 个组员 PR 由组长终审合并；另有 4 个组长自己的 PR（#16、#17、#29、#31）由本人合并，与「不能自己合自己的 PR」这条规则不符。<strong>这是实际执行与设计的偏差，如实记录。</strong></p>
 <h3 id="633">6.3.3 课程群沟通留痕</h3>
 <p>老师明确要求群内通知与任务交接截图存证。执行规则：截图带群名、发言人、时间、完整内容；必须进 git（提交时间戳本身是证据）；群里被 @ 只回「收到」或「ok」，技术讨论转 Issue。目前归档两组共 6 张截图与一份交接表，位于 <code>docs/过程证据/00-群通知/</code>。</p>
 <h2 id="64">6.4 项目数据</h2>
@@ -1926,28 +1935,28 @@ docs/&lt;主题&gt;
 <tbody>
 <tr>
 <td>提交</td>
-<td>85</td>
-<td>2026-12-03 20:22 ~ 12-05 17:16（统计时点）</td>
+<td>94</td>
+<td>2026-12-03 20:22 ~ 12-05 18:20（统计时点）</td>
 </tr>
 <tr>
 <td>PR</td>
-<td>21</td>
-<td>#8、#10~#27、#29、#30，全部合入，无遗留</td>
+<td>24</td>
+<td>#8、#10~#27、#29~#33，全部合入，无遗留</td>
 </tr>
 <tr>
 <td>Issue</td>
 <td>8 个任务 Issue</td>
-<td>关闭 7 个（#1、#2、#3、#5、#6、#7、#9）；#4（LLM 改写 A/B）未闭环，如实记录</td>
+<td>全部关闭（#1~#7、#9）；#4（LLM 改写 A/B）以「不接默认路径」收口，结论见 6.2 与 7.5.3</td>
 </tr>
 <tr>
 <td>代码</td>
-<td>2958 行</td>
+<td>3107 行</td>
 <td>见 6.1 口径</td>
 </tr>
 <tr>
 <td>测试</td>
-<td>46</td>
-<td>单元 23 / 接口 23</td>
+<td>51</td>
+<td>单元 23 / 接口 28</td>
 </tr>
 <tr>
 <td>过程证据</td>
@@ -1956,7 +1965,7 @@ docs/&lt;主题&gt;
 </tr>
 </tbody>
 </table>
-<p>表中数字的统计时点是 12-05 17:16。报告自身的收尾提交（重渲染、格式修正）不计入——否则每改一次表，表里那个数就又变了。</p>
+<p>统计时点 12-05 18:20；报告自身的重渲染与格式提交不计入，否则表里的数永远追不上。</p>
 <hr />
 <h1 id="7">第 7 章 复盘</h1>
 <blockquote>
@@ -1977,7 +1986,7 @@ docs/&lt;主题&gt;
 <p>如果只看那个 100%，会得出「检索已经做完了」的结论，从而跳过 M3 的 LLM 改写——而实际上「那它占多少分」这类追问在 3 篇语料下根本没被覆盖。<strong>指标的说服力取决于题集的覆盖度，不取决于数字本身。</strong></p>
 <h2 id="72">7.2 协作层面的问题</h2>
 <p>这一节写得不舒服，但它是本项目最真实的教训。</p>
-<p><strong>排期与执行严重脱节。</strong> 按 4 周排的 WBS，实际只有 2 天。发现时间不够时，我们的处理方式是「加快做」，而不是「砍范围、下调承诺」——结果是 W3 里 M3 的两条 Issue 都没按时交付：MCP 联调拖到 W4，由组长补掉四条验收缺口后合入（#27），LLM A/B 至今未闭环。工作量最终落在两个人身上（21 个 PR 里 14 个来自曾理与王文挺，胡亿臣 6 个，李俊杰 1 个；其中 #29、#30 是报告定稿提交，不含功能代码）——而李俊杰那 1 个也带着组长的补口提交。</p>
+<p><strong>排期与执行严重脱节。</strong> 按 4 周排的 WBS，实际只有 2 天。发现时间不够时，我们的处理方式是「加快做」，而不是「砍范围、下调承诺」——结果是 W3 里 M3 的两条 Issue 都没按时交付：MCP 联调拖到 W4，由组长补掉四条验收缺口后合入（#27），LLM A/B 直到交付当天才闭环（结论：rule 与 llm 打平，瓶颈在追问判定召回）。工作量最终落在两个人身上（24 个 PR 里 15 个来自曾理与王文挺，胡亿臣 6 个，李俊杰 3 个）——而李俊杰那 3 个里，#27 还带着组长的补口提交。</p>
 <p><strong>分工到人，但没落到分支。</strong> 7 个 Issue 在 W1 就全部指派完毕，看上去管理很规范；但指派不等于启动，到 W2 仍有三条链路零分支。<strong>Issue 的「已指派」是个虚假的进度信号</strong>，真正该看的是分支与 PR 的存在。</p>
 <p><strong>Review 轮值只执行了一次。</strong> 设计里 M1↔M2、M3↔M4 互审，实际只有 PR #8 是一次真实跨人互审，其余由组长终审。原因是 M3 没有产出，M3↔M4 这一对自然无法轮转。这说明<strong>协作机制依赖每个环节都有产出</strong>，一个环节断掉，机制就退化成单人审查。</p>
 <p><strong>一个细节：git 作者名不一致。</strong> 提交记录里同时存在 <code>WWT1733</code> 与 <code>wwt1733</code>，还有一条是中文名「胡亿臣」。这不影响代码，但会让贡献统计失真——如果按作者名统计，王文挺的 9 次提交会被拆成 8 + 1。团队本应在 W1 就统一 <code>git config user.name</code> 与 GitHub 账号的对应关系。</p>
@@ -1986,7 +1995,7 @@ docs/&lt;主题&gt;
 <li><strong>先写一条端到端用例，再写第一行业务代码。</strong> 三个真实缺陷（多页 PDF 主键冲突、无标点长段落、idf 分母）全部是「跑起来才发现」的类型，其中两个是补端到端测试时才暴露的。如果骨架阶段就先跑通「上传两页 PDF → 提问 → 引用到第 2 页」，第一个 bug 在第一天就会红。</li>
 <li><strong>阈值晚定，且只在一个地方定义。</strong> 第一版把默认阈值写在两处，改一处等于没改（PR #12 记着这个坑）。这类「常量」应当在最后一次调参时才落地，且只留一个来源。</li>
 <li><strong>排期按批次而不是按周。</strong> 22 小时的项目用 4 周的表来管，只会让「承诺」变成一份没人看的文档。改成「每个批次 1 个可演示的端到端行为」，进度就是可验证的。</li>
-<li><strong>不做的事要写进 README，不只是写进文档。</strong> 一度 MCP 与 LLM A/B 都未闭环，报告里写了，但 README 的功能列表没有任何标记，看仓库的人会以为都做了。现在 MCP 那行已改成「已跑通，CI 每次 push 都跑」，LLM 那行还留着「待接入实测」——<strong>状态行要跟着 Issue 一起改</strong>，不能只改文档。</li>
+<li><strong>不做的事要写进 README，不只是写进文档。</strong> 一度 MCP 与 LLM A/B 都未闭环，报告里写了，但 README 的功能列表没有任何标记，看仓库的人会以为都做了。现在 MCP 那行改成了「已跑通，CI 每次 push 都跑」，LLM 那行也从「待接入实测」改成「已做 A/B、未接默认路径」——<strong>状态行要跟着 Issue 一起改</strong>，不能只改文档。</li>
 </ol>
 <h2 id="74">7.4 展望</h2>
 <ul>
@@ -2008,7 +2017,9 @@ docs/&lt;主题&gt;
 <p>后面几个 PR（#20~#27）我换了做法：自己先跑一遍，再 approve。去掉 <code>PYTHONUTF8</code> 重跑 pip-audit，复现出 GBK 那段报错，位置正好在 <code>requirements.txt</code> 第 7 行中文注释的第三个字节；跑 <code>verify_mcp.py</code> 七步，确认工具真能调通；<code>grep innerHTML</code> 时命中 <code>app.js</code> 第 1 行的注释，说明原稿那句「grep 为空」本身就是错的。三次作者说的和我自己跑出来的都不一致。</p>
 <p>所以重来一次，我会在合并节奏上加一条硬规则：合并前必须交叉验证——作者给的数字和结论，至少挑一条自己用命令复算一遍，命令和输出贴在 PR 评论里。CI 绿只说明代码能跑，不说明描述写对了。只有交叉验证过，才敢说这段描述是准的。</p>
 <h3 id="753-m3">7.5.3 李俊杰：M3 未按排期交付的原因</h3>
-<p>（待本人补。这一段必须由本人写）</p>
+<p>M3 的四个文件在骨架期就写完了，三级降级、引用校验、拒答判定一样不缺，于是「LLM 接入」在我这里默认算完成。第一次真实调用是 12-04 借到 key 之后，二十分钟内撞出两个问题：模型判定「无需改写」时被静默记成规则改写，trace 里与「根本没配 key」一字不差；<code>mcp_server</code> 一行都起不来，因为 mcp 2.0 已把 <code>FastMCP</code> 改名。两者都不是新写的代码有毛病，而是写完就没再被碰过。根因是我把验收标准定成了「pytest 全绿」，而 <code>conftest.py</code> 为了让测试不依赖网络把 <code>CMR_LLM_API_KEY</code> 固定为空——26 条用例（后来 46 条）100% 跑在无 LLM 路径上，我真正要证明的那条链路在测试里是隐身的。绿灯是真的，可它证明不了任何跟 LLM 有关的事。</p>
+<p>更该记的是 #27。主审提了四条验收缺口，我一条都没再推：Issue 里写明的 <code>get_document</code> 工具实现时凭空消失；我的 schema 断言只查顶层 <code>properties</code> 非空，而 2.x 给列表返回值包了一层 <code>{"result": [...]}</code>——把五个字段全删光，脚本照样 PASS，等于用包装层冒充了验证；README 还写着「骨架已就绪，待联调」；<code>mcp_server</code> 从建仓起只被 import 过、没被运行过。最刺眼的是第四条：我在 PR 正文里写了一段「为什么不加 pytest 用例」，讲得还挺有道理，主审用 17 行 CI 配置解决了同一个问题。我把一段解释当成了结论。</p>
+<p>这四条最后是组长代补的（+408/−85），证据文件里逐项署名，没算成我的工作——这点我认同，也不打算含糊过去。如果重来，验收条件不写「测试通过」，写「真实调用一次，并在 trace 里看到 <code>strategy=llm</code> 与 <code>prompt_version</code>」；工具不写「能列出」，写「按 Issue 列的四条逐条打勾」。再往深一层是同一个毛病：我验证的对象总在包装层，被验证的东西反而没碰。这和王文挺那条「指标 100% 时就该怀疑指标」是一回事，只是他怀疑的是尺子，我怀疑的是自己交出去的东西。</p>
 <h3 id="754-ci">7.5.4 胡亿臣：安全自查与 CI 门禁的设计取舍</h3>
 <p>安全自查我最初是「对着清单打勾」的：七项风险，每项写一句「已处理」和一种验证方式。问题在于其中四项的验证方式写的是「代码审查」——那不是证据，是一个动作。真正的打脸来自我自己写的那句话：5.3 里我写「20 MB 上限，超限返回 400 <strong>且不读入内存</strong>」，而 <code>app/main.py:93</code> 是 <code>raw = await file.read()</code> 之后才在 <code>indexer.py:42</code> 判长度，整包早就进内存了。这句话不是查代码得来的，是照着「已处理」的惯性写下的。曾理在合稿复核时抓出来，我在 #20 改掉了 5.3，但同一个说法在第 2 章还有一份，直到 #25 才删干净。</p>
 <p>这件事让我改变了对「清单」的判断：一条风险只有能被机器验证才算处理完，否则就是许愿。七项里当时只有路径穿越、空文件、伪扩展名有三条用例；XSS 只有「人工打开页面看」加 <code>grep</code>，两者都不进 CI——意味着下一个人改前端时写回 <code>innerHTML</code>，不会有任何东西变红。于是补了 <code>test_frontend_never_assigns_inner_html</code>，扫 <code>web/</code> 下的 js 与 html，禁的是「赋值」而不是「出现的字样」（文件头注释里合法地写着「禁止 innerHTML」）；CSP 也一样，加了中间件之后第一件事就是写断言把四个响应头钉住。判据刻意选得笨一点：不要求它证明运行时一定安全，只要求它能在有人破坏约定时立刻变红。</p>
@@ -2060,7 +2071,7 @@ docs/&lt;主题&gt;
 </tbody>
 </table>
 <p><strong>2. 哪些建议被拒绝（6 条，详见第 3 章 3.6）</strong>：UUID 主键、调大切片参数、检索缓存、<code>jieba</code> 分词、阈值定 0.5、前端 <code>innerHTML</code>。每条的拒绝理由都写在对应 PR 或文档里。</p>
-<p><strong>3. 边界</strong>：AI 不参与验收判断、不参与合并决策、不代写复盘结论。7.5 四段均由本人定稿；其中 M2 一段的初稿由 AI 起草、本人逐句改写并确认。所有 AI 生成的代码在合并前必须通过 46 条测试与 ruff；所有 AI 生成的结论在进报告前必须核对原文。</p>
+<p><strong>3. 边界</strong>：AI 不参与验收判断、不参与合并决策、不代写复盘结论。7.5 四段均由本人定稿；其中 M2 一段的初稿由 AI 起草、本人逐句改写并确认。所有 AI 生成的代码在合并前必须通过 51 条测试与 ruff；所有 AI 生成的结论在进报告前必须核对原文。</p>
 <p><strong>4. 小组成员实际贡献</strong>见附录 B。</p>
 <p><strong>5. 各成员使用的工具</strong></p>
 <p>本项目四人使用的 AI 工具不同，统一著录会失真，因此按成员分别列明。下表由本人填写，未填的视为尚未补全。</p>
@@ -2088,9 +2099,9 @@ docs/&lt;主题&gt;
 </tr>
 <tr>
 <td>李俊杰（M3）</td>
-<td>待本人填写</td>
-<td>—</td>
-<td>—</td>
+<td>DeepSeek Harness（<code>deepseek-flash</code>）</td>
+<td>M3 模块的代码审查与缺陷定位（改写判定静默降级、mcp 2.0 类名变更导致启动失败）、<code>mcp_server</code> 两代 SDK 兼容与 <code>scripts/verify_mcp.py</code> 联调脚本；追问改写三策略的本地对照实验（脚本未入库，结论见 7.5.3）；7.5.3 由本人定稿</td>
+<td>2026-12-04</td>
 </tr>
 <tr>
 <td>胡亿臣（M4）</td>
@@ -2121,7 +2132,7 @@ docs/&lt;主题&gt;
 <td>202421315080</td>
 <td>M1 + 仓库治理 + 集成</td>
 <td>862</td>
-<td>#8、#16、#17、#19、#23、#24</td>
+<td>#8、#16、#17、#19、#24、#29、#31</td>
 <td>1、2、6、7、附录</td>
 </tr>
 <tr>
@@ -2129,16 +2140,16 @@ docs/&lt;主题&gt;
 <td>202421315063</td>
 <td>M2 检索与引用</td>
 <td>790</td>
-<td>#10~#14、#22、#25</td>
+<td>#10~#14、#22、#23、#25</td>
 <td>4、5.4~5.6、7.5.1</td>
 </tr>
 <tr>
 <td>李俊杰</td>
 <td>202421315068</td>
 <td>M3 追问与拒答、MCP</td>
-<td>577</td>
-<td>#27</td>
-<td>3（代笔，待复核）</td>
+<td>726</td>
+<td>#27、#32、#33</td>
+<td>3（代笔，待复核）、7.5.3</td>
 </tr>
 <tr>
 <td>胡亿臣</td>
@@ -2150,20 +2161,14 @@ docs/&lt;主题&gt;
 </tr>
 </tbody>
 </table>
-<p>代码行数含测试与脚本，不含文档；按文件归属算，口径见 6.1。李俊杰的 MCP 主体由本人完成（#27：两代 SDK 兼容、三个根因定位、联调脚本），四条验收缺口（<code>get_document</code>、schema 断言、README、CI job）由组长补口，逐项列在 <code>m3_test_mcp联调.md</code>；他的 LLM 改写 A/B（Issue #4）仍未闭环。</p>
+<p>代码行数含测试与脚本，不含文档，口径见 6.1。MCP 主体由李俊杰完成（#27：两代 SDK 兼容、三个根因定位、联调脚本），四条验收缺口（<code>get_document</code>、schema 断言、README、CI job）由组长补口，逐项列在 <code>m3_test_mcp联调.md</code>；Issue #4 的 A/B 在 12-05 收口，结论是 rule 与 llm 打平。</p>
 <h2 id="c">附录 C　过程证据索引</h2>
 <pre><code>docs/过程证据/
 ├── 00-群通知/          2 组截图 + 交接表（老师要求的沟通留痕）
 ├── 04-失败与纠偏/      9 条，每条按「提示词→AI 给什么→实际跑出什么→人怎么判断→怎么改→复测」六段
-│   ├── m1_fail_多页PDF跨页chunkid冲突.md
-│   ├── m1_fail_无标点长段落未硬切.md
-│   ├── m1_fail_空文件名未兜底.md
-│   ├── m1_fail_sqlite连接未关闭.md
-│   ├── m2_fail_idf未登录词.md
-│   ├── m2_fail_跨页相邻块被当重复.md
-│   ├── m3_fail_规则改写无语义扩展.md
-│   ├── m4_fail_trace总耗时被覆盖成横杠.md
-│   └── m4_fail_pip-audit按GBK解码requirements.md
+│   m1：多页PDF跨页chunkid冲突、无标点长段落未硬切、空文件名未兜底、sqlite连接未关闭
+│   m2：idf未登录词、跨页相邻块被当重复　　m3：规则改写无语义扩展
+│   m4：trace总耗时被覆盖成横杠、pip-audit按GBK解码requirements
 ├── 05-测试/            4 条（引用可点开率自动化、评测集扩容与阈值重标、依赖安全扫描、MCP 联调）
 └── 06-合并/            1 条（PR #8 互审与合入）
 </code></pre>
@@ -2171,9 +2176,9 @@ docs/&lt;主题&gt;
 <pre><code class="language-bash">python -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload      # 默认 127.0.0.1:8000
-python -m pytest                   # 46 passed
+python -m pytest                   # 51 passed
 python scripts/run_eval.py         # 打印 Hit@ / 拒答 / 引用审计
 </code></pre>
-<p>无数据库迁移脚本：<code>init_db()</code> 启动时 <code>CREATE TABLE IF NOT EXISTS</code>，删掉 <code>data/</code> 即回到初始状态。对演示是优点（一键复位），对生产是缺点（无法演进 schema）。</p>
+<p>无数据库迁移脚本：<code>init_db()</code> 启动时 <code>CREATE TABLE IF NOT EXISTS</code>，删 <code>data/</code> 即回到初始状态——对演示是一键复位，对生产则无法演进 schema。</p>
 <p><strong>接口一览</strong>：<code>GET /api/health</code>、<code>GET /api/stats</code>、<code>GET/POST /api/documents</code>、<code>DELETE /api/documents/{id}</code>、<code>POST /api/search</code>、<code>POST /api/chat</code>、<code>GET /api/trace/{id}</code>。错误约定：业务错误返回 <code>{"detail": "中文可读原因"}</code>，参数校验失败由 FastAPI 返回 422。</p>
-<p><strong>性能</strong>：单次检索 &lt; 20 ms（千块量级），端到端 &lt; 100 ms（离线抽取模式），20MB PDF 解析 1~2 s。规模到十万切片时，瓶颈会是 <code>df</code> 统计的全表聚合，届时需预先物化词项文档频率。</p></body></html>
+<p><strong>性能</strong>：单次检索 &lt; 20 ms（千块级），端到端 &lt; 100 ms（离线抽取），20MB PDF 解析 1~2 s；切片到十万时瓶颈是 <code>df</code> 的全表聚合，需预先物化词项文档频率。</p></body></html>
