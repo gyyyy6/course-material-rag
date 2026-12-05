@@ -15,12 +15,12 @@ h1:first-of-type {
   margin-top: 0; padding-top: 0; border-top: none;
   border-bottom: 2.5pt solid #1a1a1a; font-size: 18pt;
 }
-h2 { font-size: 11.4pt; margin: 9pt 0 4pt; break-after: avoid; }
-h3 { font-size: 10.4pt; margin: 8pt 0 4pt; break-after: avoid; color: #222; }
+h2 { font-size: 11.4pt; margin: 8pt 0 3pt; break-after: avoid; }
+h3 { font-size: 10.4pt; margin: 7pt 0 3pt; break-after: avoid; color: #222; }
 h4 { font-size: 10.5pt; margin: 10pt 0 5pt; break-after: avoid; }
-p { margin: 0 0 5pt; }
+p { margin: 0 0 4pt; }
 ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
-li { margin-bottom: 1.5pt; }
+li { margin-bottom: 1pt; }
 strong { font-weight: 600; }
 code {
   font-family: Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
@@ -33,7 +33,7 @@ pre {
 }
 pre code { background: none; padding: 0; font-size: 7.9pt; }
 table {
-  border-collapse: collapse; width: 100%; margin: 0 0 8pt;
+  border-collapse: collapse; width: 100%; margin: 0 0 7pt;
   font-size: 8.4pt; line-height: 1.42;
 }
 th, td { border: 0.5pt solid #bbb; padding: 2.6pt 4pt; vertical-align: top; text-align: left; }
@@ -58,7 +58,7 @@ a { color: #1a4d8f; text-decoration: none; }
 <h2 id="_2">摘要</h2>
 <p>课程资料分散在 PPT、作业 PDF、群通知与往届笔记四类载体上，学生确认「第二次作业交什么」这样的小事，平均要花 4 分钟，且常常无法判断看到的是不是最新版。通用聊天机器人能给出流畅答案，但对这类「有唯一正确答案、答案就在文档里」的问题，流畅本身是风险。</p>
 <p>本项目实现一个<strong>必须指得出原文的本地检索器</strong>：资料导入后按 400 字切片、80 字重叠建索引；检索用自建中文二元切分与 IDF 加权覆盖率打分，不依赖分词器与外部服务；回答以抽取式为主、LLM 为可选增强，输出前经三层引用校验，证据不足时显式拒答。扩展功能做了两件事——多轮追问的三级改写降级（passthrough / rule / llm，无 Key 也能工作），以及把拒答阈值从拍脑袋的 0.5 标定到 0.17 的证据不足拒答。</p>
-<p>结果：51 条测试全绿（单元 23 / 接口 28），ruff 零告警；在 7 篇语料、20 道检索题 + 5 条诱饵题上，Hit@1 85%、Hit@3 95%、诱饵题拒答 5/5、相关问题误拒 1/20、引用可点开率 25/25（自动审计，非人工抽查）；离线模式端到端延迟 &lt; 100 ms。</p>
+<p>结果：55 条测试全绿（单元 25 / 接口 30），ruff 零告警；在 7 篇语料、23 道检索题 + 5 条诱饵题上，Hit@1 91%、Hit@3 100%、诱饵题拒答 5/5、相关问题误拒 1/23、引用可点开率 28/28（自动审计，非人工抽查）；离线模式端到端延迟 &lt; 100 ms。</p>
 <p>过程中归档 9 条失败与纠偏记录，其中 8 条是 AI 给的实现或命令在真实运行里不成立（跨页主键撞车、无标点不分块、GBK 解码失败等），不是语法错误。开发集中在 22 小时内完成，24 个 PR 全部合入；MCP 联调一度停摆，最终由组长补掉四条验收缺口后收口（#27）；LLM 改写 A/B 直到交付当天才闭环，结论是 rule 与 llm 打平、瓶颈在追问判定召回，默认路径不接 llm——报告如实记录这些缺口，而非把「差点做完」写成「已完成」。</p>
 <hr />
 <h1 id="1">第 1 章 需求与范围</h1>
@@ -416,13 +416,13 @@ a { color: #1a4d8f; text-decoration: none; }
 <tr>
 <td>相关问题误拒</td>
 <td>≤ 10%</td>
-<td>1/20</td>
+<td>1/23</td>
 <td>同上</td>
 </tr>
 <tr>
 <td>引用可点开率</td>
 <td>100%</td>
-<td>25/25</td>
+<td>28/28</td>
 <td><code>run_eval.py</code> 自动审计，非人工抽查</td>
 </tr>
 <tr>
@@ -591,7 +591,7 @@ score    = 0.75 × coverage + 0.25 × density
 top1.score &lt; 0.17   → 拒答 reason=low_score，回显得分与阈值
 LLM 输出「资料不足」  → 拒答 reason=model_abstain
 </code></pre>
-<p>阈值不是一次定死的，它跟着语料走：<strong>0.32 是 3 篇语料时代的值</strong>。语料扩到 7 篇、评测集扩到 20 题后，相关题最低分掉到 0.1851，0.32 把 4 道正常问题误判成「资料不足」，于是按新评测集重标到 <strong>0.17</strong>（相关题最低 0.1851 与诱饵题最高 0.1485 的中点），误拒从 4/20 降到 1/20。</p>
+<p>阈值不是一次定死的，它跟着语料走：<strong>0.32 是 3 篇语料时代的值</strong>。语料扩到 7 篇后，相关题最低分掉到 0.18 附近，0.32 把 4 道正常问题误判成「资料不足」，于是按新评测集重标到 <strong>0.17</strong>（相关题最低 0.2002 与诱饵题最高 0.1485 的中点 0.1744），误拒从 4/20 降到 1/23。</p>
 <p>间隔只有 0.037、样本只有 25 题，所以它<strong>不是永久结论</strong>：换语料必须重跑 <code>run_eval.py --rebuild</code> 重新标定。它是环境变量 <code>CMR_ABSTAIN_THRESHOLD</code>，答辩时可以现场调高调低给老师看差异。</p>
 <h2 id="26">2.6 引用校验：宁可答得笨，不能答得假</h2>
 <p>LLM 回答必须含 <code>[n]</code> 且 <code>n ≤ 引用条数</code>，不满足即判定不可信，<strong>降级为抽取式回答</strong>，并把 <code>citation_ok=false</code> 与原因写入 trace。</p>
@@ -622,7 +622,7 @@ LLM 输出「资料不足」  → 拒答 reason=model_abstain
 </tbody>
 </table>
 <p>第三层无法在生成后判断「这段文字是否支持这句话」——那需要另一个模型，超出本项目边界。因此把风险前移：<strong>只把候选片段给模型，并要求逐条标注编号</strong>，模型编造编号的空间就只剩「编号超范围」，而这一层可机器判定。</p>
-<p>生成侧管的是「别编」，PRD 那条「引用可点开率 100%」还需要离线侧的验证。原来只有人工抽查，抽查不可复现等于没测，现在由 <code>app/rag/citation_audit.py</code> 做纯函数审计，<code>run_eval.py</code> 对 25 条题逐条跑四条判据：编号落在 1..条数内（<code>[0]</code> 也算越界，原实现只判 <code>max</code>，<code>[0]</code> 能混过去，已修）、<code>chunk_id</code> 在库里存在、<code>doc_id/title/page/heading</code> 与库一致、去省略号后片段是该切片原文的子串。结果 25/25，失败直接判 CI 红——这是<strong>可复现的 100%</strong>，不是「抽查了一轮没发现问题」。</p>
+<p>生成侧管的是「别编」，PRD 那条「引用可点开率 100%」还需要离线侧的验证。原来只有人工抽查，抽查不可复现等于没测，现在由 <code>app/rag/citation_audit.py</code> 做纯函数审计，<code>run_eval.py</code> 对 28 条题逐条跑四条判据：编号落在 1..条数内（<code>[0]</code> 也算越界，原实现只判 <code>max</code>，<code>[0]</code> 能混过去，已修）、<code>chunk_id</code> 在库里存在、<code>doc_id/title/page/heading</code> 与库一致、去省略号后片段是该切片原文的子串。结果 28/28，失败直接判 CI 红——这是<strong>可复现的 100%</strong>，不是「抽查了一轮没发现问题」。</p>
 <h2 id="27">2.7 可观测性</h2>
 <p>一次 <code>/api/chat</code> 产生 4 步 trace：</p>
 <pre><code>rewrite  → {question, turns, query, strategy, note}
@@ -1131,6 +1131,18 @@ weights = {t: math.log(1 + total / max(0.5, float(df_map.get(t, 0)))) for t in t
 <code>[sentence[i:i+size] for i in range(0, len(sentence), step)]</code>，1000 字会被切成
 <code>400 / 400 / 360 / 40</code>——最后 40 字完全被前一块包含，是纯重复切片，白建一份索引与词项表。
 这个缺陷是被 <code>test_chunk_text_hard_split_has_no_redundant_tail_chunk</code> 抓到的（Issue #9-3）。</p>
+<h3 id="423">4.2.3 标题与章节名也必须进倒排</h3>
+<p>切片定好了，还要决定<strong>哪些文字算「内容」</strong>。第一版只写 <code>chunk.text</code>，标题与章节名被
+<code>chunker</code> 剥成 <code>heading</code> 存进 <code>chunks</code> 表，从来没进 <code>chunk_terms</code>。代价要到用户用最自然的
+方式提问时才显出来：问「数据库系统实验二要求交什么」，「数据库系统」四个字只出现在文件名
+和标题行，正文写的是 INNER JOIN、LEFT JOIN，于是 11 个二元组里 7 个全局 df=0，答案文档
+0.1553 卡在阈值 0.17 之下；问「人工智能导论复习要点」则 9 个词项 df 全为 0、候选集为空。
+这不是调参能救的，是索引里根本没有这些词。</p>
+<p>修法不是把标题拼进正文，而是<strong>只登记不计量</strong>：标题类词项写进 <code>chunk_terms</code> 但 tf 固定为 1，
+不按正文词频累加。因为标题在每块都出现一次，按 tf 计会让同一文档所有切片在标题词上同分，
+引用就定位不到具体段落。修完后前一个查询 0.1553→0.4015 且正解第一，后一个从「没有检索到」
+变成 0.8228。老库不必重导：<code>scripts/reindex.py</code> 从 <code>documents.title</code> 与 <code>chunks.heading</code>
+重算倒排，不动切片。</p>
 <h2 id="43">4.3 打分：覆盖率为主，密度为辅</h2>
 <h3 id="431">4.3.1 公式</h3>
 <pre><code>coverage = Σ idf(t) [t 命中]  /  Σ idf(t) [t 属于查询]
@@ -1244,7 +1256,7 @@ return &quot; · &quot;.join(parts)
 </tr>
 </tbody>
 </table>
-<p>结果 25/25（100%），不达标直接判 CI 红。同样是「100%」，
+<p>结果 28/28（100%），不达标直接判 CI 红。同样是「100%」，
 人工抽查的 100% 是「我没发现问题」，审计的 100% 是「每条引用的四个字段都逐项对过库」。</p>
 <h2 id="45">4.5 关键取舍</h2>
 <table>
@@ -1268,6 +1280,12 @@ return &quot; · &quot;.join(parts)
 <td>24 项</td>
 <td>不截断</td>
 <td>长问句切出的二元组可达上百个，其中大部分是「的/是」组合，只会稀释覆盖率</td>
+</tr>
+<tr>
+<td>标题与章节名</td>
+<td>只登记一次（tf=1），不拼进正文</td>
+<td>拼进 <code>text</code> 后统一索引</td>
+<td>拼接会让同一文档所有切片在标题词上同分，引用定位不到段落</td>
 </tr>
 <tr>
 <td>同义表达</td>
@@ -1343,12 +1361,12 @@ return &quot; · &quot;.join(parts)
 <tbody>
 <tr>
 <td>单元 + 接口测试</td>
-<td>51 passed</td>
+<td>55 passed</td>
 <td><code>python -m pytest</code></td>
 </tr>
 <tr>
 <td>检索 Hit@1 / Hit@3</td>
-<td>85% / 95%（20 题）</td>
+<td>91% / 100%（23 题 + 5 诱饵）</td>
 <td><code>python scripts/run_eval.py --rebuild</code></td>
 </tr>
 <tr>
@@ -1358,12 +1376,12 @@ return &quot; · &quot;.join(parts)
 </tr>
 <tr>
 <td>相关问题误拒率</td>
-<td>1/20（5%）</td>
+<td>1/23（4.3%）</td>
 <td>同上</td>
 </tr>
 <tr>
 <td>引用可点开率</td>
-<td>25/25（100%）</td>
+<td>28/28（100%）</td>
 <td>同上</td>
 </tr>
 </tbody>
@@ -1376,10 +1394,10 @@ return &quot; · &quot;.join(parts)
 <blockquote>
 <p><strong>本章主笔</strong>：胡亿臣（M4）。5.4 检索质量评测、5.5 引用可点开率、5.6 CI 门禁由王文挺（M2）撰写；
 5.1~5.3、5.7 的占位由组长在合稿阶段按 <code>docs/05-测试与安全计划.md</code> 与实测结果补齐，<strong>待胡亿臣复核</strong>。
-数字口径：PR #10~#33 全部合入后（51 个用例），2026-12-05 于 <code>main</code> 实测。</p>
+数字口径：PR #10~#35 全部合入后（55 个用例），2026-12-05 于 <code>main</code> 实测。</p>
 </blockquote>
 <h2 id="51">5.1 测试分层</h2>
-<p>51 条用例分两层，各自回答不同的问题：</p>
+<p>55 条用例分两层，各自回答不同的问题：</p>
 <table>
 <thead>
 <tr>
@@ -1392,14 +1410,14 @@ return &quot; · &quot;.join(parts)
 <tbody>
 <tr>
 <td>单元</td>
-<td>切片参数、无标点硬切、切窗重叠与尾块、文件名清洗、词项切分、追问判定、引用审计、前端渲染方式</td>
-<td>23</td>
+<td>切片参数、无标点硬切、切窗重叠与尾块、文件名清洗、词项切分、追问判定、引用审计、标题与章节名索引、前端渲染方式</td>
+<td>25</td>
 <td>「这个函数在边界输入下行为对不对」</td>
 </tr>
 <tr>
 <td>接口</td>
-<td>全部 REST 端点的正常与错误路径（含 PDF 页码端到端、跨页召回、安全头、trace 面板、LLM 改写与降级路径）</td>
-<td>28</td>
+<td>全部 REST 端点的正常与错误路径（含 PDF 页码端到端、跨页召回、按课程名检索、安全头、trace 面板、LLM 改写与降级路径）</td>
+<td>30</td>
 <td>「用户能触发的每条路径有没有兜住」</td>
 </tr>
 <tr>
@@ -1411,7 +1429,7 @@ return &quot; · &quot;.join(parts)
 <tr>
 <td>评测</td>
 <td>检索质量 + 拒答 + 误拒 + 引用可点开率</td>
-<td>20 题 + 5 诱饵</td>
+<td>23 题 + 5 诱饵</td>
 <td>「设计真的有用吗」</td>
 </tr>
 </tbody>
@@ -1431,14 +1449,14 @@ return &quot; · &quot;.join(parts)
 <tbody>
 <tr>
 <td><code>test_ingest.py</code></td>
-<td>16</td>
-<td>导入、内容去重、删除清理、文件名清洗、切片参数校验、硬切（4 条）、PDF 页码端到端</td>
+<td>19</td>
+<td>导入、内容去重、删除清理、文件名清洗、切片参数校验、硬切（4 条）、PDF 页码端到端、标题与章节名进倒排、按课程名检索</td>
 <td>F1、F4、AC-1~3、AC-10、AC-11</td>
 </tr>
 <tr>
 <td><code>test_rag.py</code></td>
-<td>17</td>
-<td>检索字段与二字查询、课程过滤、越界 <code>top_k</code>、跨页召回、回答与引用、拒答（3 条）、追问改写、trace、LLM 关闭时的降级</td>
+<td>18</td>
+<td>检索字段与二字查询、课程过滤、越界 <code>top_k</code>、跨页召回、标题信号不被噪声稀释、回答与引用、拒答（3 条）、追问改写、trace、LLM 关闭时的降级</td>
 <td>F2、F3、F5、F6、AC-4~8、AC-12</td>
 </tr>
 <tr>
@@ -1452,6 +1470,12 @@ return &quot; · &quot;.join(parts)
 <td>4</td>
 <td>上传上限、资料内提示注入不被执行、四个安全响应头、前端无 <code>innerHTML</code> 赋值</td>
 <td>安全清单</td>
+</tr>
+<tr>
+<td><code>test_m3_llm.py</code></td>
+<td>5</td>
+<td>LLM 未配置时的降级、改写策略标记、调用失败回退规则改写</td>
+<td>F6</td>
 </tr>
 <tr>
 <td><code>test_obs.py</code></td>
@@ -1468,7 +1492,7 @@ return &quot; · &quot;.join(parts)
 </tbody>
 </table>
 <pre><code>$ python -m pytest
-51 passed in 2.4s
+55 passed in 3.0s
 $ python -m ruff check .
 All checks passed!
 </code></pre>
@@ -1616,13 +1640,13 @@ All checks passed!
 <tr>
 <td>相关问题误拒率</td>
 <td>应答题被误判「资料不足」的比例</td>
-<td>1/20（5%）</td>
+<td>1/23（4.3%）</td>
 <td>≤ 10%</td>
 </tr>
 <tr>
 <td>引用可点开率</td>
 <td>每条引用都能落回真实片段</td>
-<td>25/25</td>
+<td>28/28</td>
 <td>100%</td>
 </tr>
 </tbody>
@@ -1636,7 +1660,7 @@ All checks passed!
 </ul>
 <p>这两个指标曾经真的打架：语料扩到 7 篇后，旧阈值 0.32 让「左连接」「BCNF」「事务隔离级别」
 三道正常题被判「资料不足」，误拒率 4/20 = 20%，超出 PRD 的 10%。用阈值重标解决，见 5.4.5。</p>
-<h3 id="544">5.4.4 三代基线：数字变了，尺子也变了</h3>
+<h3 id="544">5.4.4 四代基线：数字变了，尺子也变了</h3>
 <table>
 <thead>
 <tr>
@@ -1673,13 +1697,24 @@ All checks passed!
 <td>5/5</td>
 <td>1/20</td>
 </tr>
+<tr>
+<td>12-05（标题进倒排后）</td>
+<td>7 篇 / 28 条</td>
+<td><strong>91%</strong></td>
+<td><strong>100%</strong></td>
+<td>5/5</td>
+<td>1/23</td>
+</tr>
 </tbody>
 </table>
 <p>第三行的 Hit@3 比第二行低 5 个百分点，但<strong>这不是系统退步</strong>：
 3 篇语料里做 Top3 选择，几乎必然命中，那个 100% 本身没有区分度；
 7 篇 4 门课之后，95% 才是能拿去答辩的数字。</p>
-<p>写这一段的目的不是解释数字，而是说明<strong>评测集本身需要被评测</strong>：
-一个永远 100% 的指标，通常意味着任务太简单，而不是系统太好。</p>
+<p>第四行升回去不是调参调出来的。12-05 手工试「按课程名提问」——「数据库系统中怎么连接两个表」
+只拿到 0.1553、低于阈值 0.17，正解排第二；查下去发现<strong>标题与章节名从未进倒排</strong>（只出现在
+文件名和标题行，正文一次不写）。修完后同一问 0.4015、正解第一，顺带修好了一直漂移的
+「实验一提交什么」。写这一段不是为了解释数字，而是说明<strong>评测集本身需要被评测</strong>：
+前三代题集里没有一道按课程名或章节名提问，缺陷因此在指标上完全隐形。</p>
 <h3 id="545">5.4.5 拒答阈值：从「拍脑袋」到「标定」</h3>
 <p>阈值经历了三次变化，每次都有具体原因：</p>
 <table>
@@ -1704,18 +1739,20 @@ All checks passed!
 <tr>
 <td>0.17</td>
 <td>7 篇语料</td>
-<td>相关题最低分掉到 0.1851，0.32 落进了相关题分布内部</td>
+<td>相关题最低分掉到 0.18 附近，0.32 落进了相关题分布内部</td>
 </tr>
 </tbody>
 </table>
 <p>标定方法不是「调到不误拒为止」，而是<strong>找出两条 PRD 指标同时成立的区间，取中点</strong>：</p>
-<pre><code>相关题次低 0.1851   左连接右表没有匹配会怎样
+<pre><code>相关题次低 0.2002   BCNF 与第三范式有什么区别
 诱饵题最高 0.1485   量子计算机的退相干时间是多少
-                  ↑ 阈值取 0.17（两点中点）
+                  ↑ 阈值 0.17 落在这个区间内（中点 0.1744）
 </code></pre>
-<p>为什么不取 0.1851 附近（刚好不误拒）：那等于贴着相关题的下边界走，
+<p>为什么不取 0.2002 附近（刚好不误拒）：那等于贴着相关题的下边界走，
 分数稍有抖动就又开始误杀；为什么不取 0.1485 附近（刚好全拒）：同理贴着诱饵题上边界，
 容易放过无关问题。取中点是在两侧都留出余量。</p>
+<p>12-05 标题进倒排后相关题分数整体上移，区间反而从 0.037 扩到 0.052，
+所以<strong>阈值 0.17 不需要改</strong>——改的是数字，不是判断。</p>
 <p>它还必须是<strong>可配置参数</strong>而不是常量：阈值与语料分布绑定，换语料必须重标。
 实现上只保留一个 <code>DEFAULT_ABSTAIN_THRESHOLD</code> 常量供 <code>Settings</code> 与 <code>load_settings</code> 共用——
 第一版把这个值写在了两处，改一处等于没改，这个坑在 PR #12 里记着。</p>
@@ -1750,7 +1787,7 @@ All checks passed!
 </table>
 <p>四条判据加上去，立刻抓到一个真实漏洞：原来的 <code>_check_citations</code> 只判 <code>max(marks) &gt; n_hits</code>，
 于是 <code>[0]</code> 这种不存在的编号能一路通过——<code>[0]</code> 的 max 是 0，永远不大于引用条数。已补下界判断。</p>
-<p>结果 25/25（100%）。同样是 100%，区别在于：人工抽查的 100% 是「我没发现问题」，
+<p>结果 28/28（100%）。同样是 100%，区别在于：人工抽查的 100% 是「我没发现问题」，
 审计的 100% 是「25 条题、每条引用的四个字段都逐项对过库」。</p>
 <h2 id="56-ci">5.6 CI 门禁：判据要对着需求，不是对着实现</h2>
 <p><code>.github/workflows/ci.yml</code> 在每次 push 与 PR 上跑三件事：<code>ruff</code>、<code>pytest</code>、<code>run_eval.py</code>。</p>
@@ -1811,11 +1848,15 @@ All checks passed!
 </table>
 <p>本评测自身还有三条局限，与上表性质不同——上表是产品风险，这三条是<strong>评测方法的局限</strong>：</p>
 <ol>
-<li><strong>同集调参</strong>：阈值 0.17 是在这 25 条题上标出来的，存在过拟合。换语料必须重跑 <code>--rebuild</code> 重标。</li>
-<li><strong>样本与语料都小</strong>：25 条题、7 篇 3261 字，指标是回归基线，不代表真实语料下的绝对质量。</li>
+<li><strong>同集调参</strong>：阈值 0.17 是在这 28 条题上标出来的，存在过拟合。换语料必须重跑 <code>--rebuild</code> 重标。</li>
+<li><strong>样本与语料都小</strong>：28 条题、7 篇 3261 字，指标是回归基线，不代表真实语料下的绝对质量。</li>
 <li><strong>只测「找没找到」，不测「答得好不好」</strong>：Hit@3 与引用审计都只管出处是否可定位，不管这段原文是否真的回答了问题。语义正确性需要人判断，属评测边界外。</li>
 </ol>
 <p>第 3 条是最该被追问的一条：我们的指标能证明「系统找到了正确的段落」，不能证明「这段落读起来回答了问题」。前者可自动化，后者不能——这是本项目在测试方法上的诚实边界。</p>
+<p>还有一条不是局限而是<strong>真实的失误</strong>：前三代题集的 20 道题全问正文，<strong>没有一道按课程名或
+章节名提问</strong>——而这是 PRD 支持的、用户最自然的问法。于是「标题从未进倒排」在 95% 的指标下
+完全隐形，直到 12-05 手工试了一个最普通的问题才暴露。补 3 道题、修完索引后 Hit@1 85%→91%、
+Hit@3 回到 100%。教训不是「指标错了」，而是<strong>题集的提问方式决定了它能发现什么缺陷</strong>。</p>
 <hr />
 <h1 id="6">第 6 章 项目管理</h1>
 <blockquote>
@@ -2009,6 +2050,11 @@ docs/&lt;主题&gt;
 <h3 id="751">7.5.1 王文挺：评测集设计与阈值标定的判断过程</h3>
 <p>我的教训是：指标最漂亮的时候，恰恰最该怀疑指标。最初评测集只有 3 篇语料、12 道检索题，Hit@3 是 100%，我还把它写进了 README。后来才想明白：Top3 是从 3 篇文档里挑，几乎不可能不中——这个 100% 度量的是题太简单，不是系统好。于是我把语料扩到 7 篇、题补到 20 道检索题加 5 条诱饵，数字立刻掉到 95%。同一次改动还暴露出更严重的问题：拒答阈值 0.32 把 4 道正常问题判成「资料不足」，误拒率 20%，超出 PRD 的 10%。</p>
 <p>真正让我改变判断的是分数分布。把每题 top1 得分排序后，相关题最低 0.1851、诱饵题最高 0.1485，0.32 根本不在缝隙里，而是落在相关题的分布内部。0.32 是骨架期定的，我一开始也默认它不用动，其实它跟语料分布绑死：语料一变，「报告」这类高频词的 idf 被摊薄，同一个阈值就从「刚好」变成「误杀」。改成在两条指标同时成立的区间取中点、定为 0.17，误拒降到 1/20。</p>
+<blockquote>
+<p><strong>12-05 复核补记</strong>：随后发现「标题从未进倒排」，修完重测，相关题最低分从 0.1851
+升到 0.2002（诱饵题最高仍是 0.1485），区间从 0.037 扩到 0.052，阈值 0.17 不需要改，
+误拒 1/20 → 1/23。上面那段叙述的是当时的判断，数字以补记为准。</p>
+</blockquote>
 <p>如果重来一次，我会在写第一版评测集时就要求「语料规模足以让指标有区分度」，而不是先跑出一个漂亮数字再回头补。这一条比调参本身更值钱。</p>
 <h3 id="752-diff">7.5.2 曾理：合并节奏——我读了 diff，只验证过一次</h3>
 <p>12-04 下午 17:02 到 17:13，我合了 7 个 PR，其中 6 个是组员的，多数间隔一分钟。每个我都打开 diff 看过，CI 绿了就点通过。当时觉得这样就算审过了：改动看过，测试也过，应该没有什么问题。</p>
@@ -2017,7 +2063,7 @@ docs/&lt;主题&gt;
 <p>后面几个 PR（#20~#27）我换了做法：自己先跑一遍，再 approve。去掉 <code>PYTHONUTF8</code> 重跑 pip-audit，复现出 GBK 那段报错，位置正好在 <code>requirements.txt</code> 第 7 行中文注释的第三个字节；跑 <code>verify_mcp.py</code> 七步，确认工具真能调通；<code>grep innerHTML</code> 时命中 <code>app.js</code> 第 1 行的注释，说明原稿那句「grep 为空」本身就是错的。三次作者说的和我自己跑出来的都不一致。</p>
 <p>所以重来一次，我会在合并节奏上加一条硬规则：合并前必须交叉验证——作者给的数字和结论，至少挑一条自己用命令复算一遍，命令和输出贴在 PR 评论里。CI 绿只说明代码能跑，不说明描述写对了。只有交叉验证过，才敢说这段描述是准的。</p>
 <h3 id="753-m3">7.5.3 李俊杰：M3 未按排期交付的原因</h3>
-<p>M3 的四个文件在骨架期就写完了，三级降级、引用校验、拒答判定一样不缺，于是「LLM 接入」在我这里默认算完成。第一次真实调用是 12-04 借到 key 之后，二十分钟内撞出两个问题：模型判定「无需改写」时被静默记成规则改写，trace 里与「根本没配 key」一字不差；<code>mcp_server</code> 一行都起不来，因为 mcp 2.0 已把 <code>FastMCP</code> 改名。两者都不是新写的代码有毛病，而是写完就没再被碰过。根因是我把验收标准定成了「pytest 全绿」，而 <code>conftest.py</code> 为了让测试不依赖网络把 <code>CMR_LLM_API_KEY</code> 固定为空——26 条用例（后来 46 条）100% 跑在无 LLM 路径上，我真正要证明的那条链路在测试里是隐身的。绿灯是真的，可它证明不了任何跟 LLM 有关的事。</p>
+<p>M3 的四个文件在骨架期就写完了，三级降级、引用校验、拒答判定一样不缺，于是「LLM 接入」在我这里默认算完成。第一次真实调用是 12-04 借到 key 之后，二十分钟内撞出两个问题：模型判定「无需改写」时被静默记成规则改写，trace 里与「根本没配 key」一字不差；<code>mcp_server</code> 一行都起不来，因为 mcp 2.0 已把 <code>FastMCP</code> 改名。两者都不是新写的代码有毛病，而是写完就没再被碰过。根因是我把验收标准定成了「pytest 全绿」，而 <code>conftest.py</code> 为了让测试不依赖网络把 <code>CMR_LLM_API_KEY</code> 固定为空——26 条用例（后来 55 条）100% 跑在无 LLM 路径上，我真正要证明的那条链路在测试里是隐身的。绿灯是真的，可它证明不了任何跟 LLM 有关的事。</p>
 <p>更该记的是 #27。主审提了四条验收缺口，我一条都没再推：Issue 里写明的 <code>get_document</code> 工具实现时凭空消失；我的 schema 断言只查顶层 <code>properties</code> 非空，而 2.x 给列表返回值包了一层 <code>{"result": [...]}</code>——把五个字段全删光，脚本照样 PASS，等于用包装层冒充了验证；README 还写着「骨架已就绪，待联调」；<code>mcp_server</code> 从建仓起只被 import 过、没被运行过。最刺眼的是第四条：我在 PR 正文里写了一段「为什么不加 pytest 用例」，讲得还挺有道理，主审用 17 行 CI 配置解决了同一个问题。我把一段解释当成了结论。</p>
 <p>这四条最后是组长代补的（+408/−85），证据文件里逐项署名，没算成我的工作——这点我认同，也不打算含糊过去。如果重来，验收条件不写「测试通过」，写「真实调用一次，并在 trace 里看到 <code>strategy=llm</code> 与 <code>prompt_version</code>」；工具不写「能列出」，写「按 Issue 列的四条逐条打勾」。再往深一层是同一个毛病：我验证的对象总在包装层，被验证的东西反而没碰。这和王文挺那条「指标 100% 时就该怀疑指标」是一回事，只是他怀疑的是尺子，我怀疑的是自己交出去的东西。</p>
 <h3 id="754-ci">7.5.4 胡亿臣：安全自查与 CI 门禁的设计取舍</h3>
@@ -2071,7 +2117,7 @@ docs/&lt;主题&gt;
 </tbody>
 </table>
 <p><strong>2. 哪些建议被拒绝（6 条，详见第 3 章 3.6）</strong>：UUID 主键、调大切片参数、检索缓存、<code>jieba</code> 分词、阈值定 0.5、前端 <code>innerHTML</code>。每条的拒绝理由都写在对应 PR 或文档里。</p>
-<p><strong>3. 边界</strong>：AI 不参与验收判断、不参与合并决策、不代写复盘结论。7.5 四段均由本人定稿；其中 M2 一段的初稿由 AI 起草、本人逐句改写并确认。所有 AI 生成的代码在合并前必须通过 51 条测试与 ruff；所有 AI 生成的结论在进报告前必须核对原文。</p>
+<p><strong>3. 边界</strong>：AI 不参与验收判断、不参与合并决策、不代写复盘结论。7.5 四段均由本人定稿；其中 M2 一段的初稿由 AI 起草、本人逐句改写并确认。所有 AI 生成的代码在合并前必须通过 55 条测试与 ruff；所有 AI 生成的结论在进报告前必须核对原文。</p>
 <p><strong>4. 小组成员实际贡献</strong>见附录 B。</p>
 <p><strong>5. 各成员使用的工具</strong></p>
 <p>本项目四人使用的 AI 工具不同，统一著录会失真，因此按成员分别列明。下表由本人填写，未填的视为尚未补全。</p>
@@ -2177,7 +2223,7 @@ docs/&lt;主题&gt;
 <pre><code class="language-bash">python -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload      # 默认 127.0.0.1:8000
-python -m pytest                   # 51 passed
+python -m pytest                   # 55 passed
 python scripts/run_eval.py         # 打印 Hit@ / 拒答 / 引用审计
 </code></pre>
 <p>无数据库迁移脚本：<code>init_db()</code> 启动时 <code>CREATE TABLE IF NOT EXISTS</code>，删 <code>data/</code> 即回到初始状态——对演示是一键复位，对生产则无法演进 schema。</p>
