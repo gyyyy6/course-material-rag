@@ -28,3 +28,20 @@ jobs:
         run: python -m pytest -q
       - name: 检索质量回归
         run: python scripts/run_eval.py --rebuild
+
+  mcp:
+    # MCP 侧不放进上面的矩阵：它要额外装 mcp，且只有一处 true/false 的意义——
+    # 「工具还能调用吗」。跑一个版本就够，多一个版本只是多等 30 秒。
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: 安装依赖（含 mcp extra）
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[mcp]"
+      - name: MCP 联调（起服务 → 列工具 → 调工具 → 验拒答）
+        run: python scripts/verify_mcp.py

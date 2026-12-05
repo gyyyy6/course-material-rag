@@ -11,7 +11,7 @@
 | 核心流程（导入 → 检索 → 引用） | 已跑通，`46 passed`；评测 Hit@3 95%（20 题）、拒答 5/5、引用可点开 25/25 |
 | 扩展功能（多轮追问 + 证据不足拒答） | 已跑通（规则改写可用，LLM 改写待接入实测） |
 | 可观测性（每请求一条 trace） | 已跑通，前端可查看 |
-| MCP 工具封装 | 骨架已就绪，待联调 |
+| MCP 工具封装 | 已跑通，3 个工具（`search` / `get_document` / `ask`）；`python scripts/verify_mcp.py` 一键复现，CI 每次 push 都跑 |
 | 前端界面 | 可用，待视觉打磨 |
 
 ## 仓库与协作
@@ -54,7 +54,47 @@ python -m pytest
 - **多轮追问**（扩展）：指代型问题自动补全上一轮主题后再检索
 - **证据不足拒答**（扩展）：零命中或相关度低于阈值时明确说「资料里没有」
 - **可观测**：每次请求记录 rewrite / retrieve / answer 各步耗时与关键中间量
-- **MCP 工具**（可选）：把检索能力暴露成 MCP Server，供任意 Agent 调用
+- **MCP 工具**（可选）：把检索能力暴露成 MCP Server，供任意 Agent 调用（三个工具，见下节）
+
+## MCP 接入（可选）
+
+把检索能力挂给任意支持 MCP 的客户端（Cline、Claude Desktop、自研 Agent）。服务端走 stdio 传输，不需要起 HTTP 端口。
+
+```bash
+pip install -e ".[mcp]"
+python scripts/verify_mcp.py     # 起服务 → 握手 → 列工具 → 调工具 → 验拒答，退出码 0 即通过
+```
+
+客户端配置（Claude Desktop 的 `claude_desktop_config.json`，Cline 同理填在同一段）：
+
+```json
+{
+  "mcpServers": {
+    "course-material-rag": {
+      "command": "/绝对路径/.venv/bin/python",
+      "args": ["-m", "mcp_server.server"],
+      "cwd": "/绝对路径/course-material-rag",
+      "env": { "CMR_DB_PATH": "/绝对路径/course-material-rag/data/cmr.sqlite3" }
+    }
+  }
+}
+```
+
+两处容易踩：`command` 要填虚拟环境里的 python（否则客户端用到没装 `mcp` 的系统解释器）；
+`cwd` 必须是仓库根（`mcp_server` 不是安装包，靠当前目录才能 import `app`）。
+
+| 工具 | 入参 | 返回 | 什么时候用 |
+| --- | --- | --- | --- |
+| `search_course_materials` | `query`、`top_k=5` | `list[MaterialHit]`：title / page / heading / snippet / score | 先定位到片段 |
+| `get_document` | `title`、`max_chars=6000` | `DocumentOut`：title / course / n_chunks / returned / truncated / chunks[] | 片段不够，要读上下文 |
+| `ask_course_materials` | `question` | `AnswerOut`：answer / abstained / reason / strategy / citation_ok / citations[] | 直接要带出处的回答 |
+
+三个工具是「先搜、再看、再问」的关系：search 只给 120 字片段；要通读或核对整段原文用
+`get_document`（`title` 用 search 返回的准确标题，只传一部分时唯一匹配会自动补全，多篇匹配会报错并列出候选，
+避免读错文档）；`ask` 会走拒答逻辑，资料里没有就说没有，不编造。
+
+依赖上 1.x 与 2.x 都支持：优先 `mcp.server.MCPServer`（2.x 的改名），回退 `mcp.server.fastmcp.FastMCP`（1.x）；
+两个版本的工具 schema 字段命名不同（`input_schema` vs `inputSchema`），`verify_mcp.py` 两套都认。
 
 ## 目录结构
 

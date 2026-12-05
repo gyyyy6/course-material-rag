@@ -63,6 +63,7 @@
 | `05-测试/m4_test_依赖安全扫描.md` | `pip-audit -r requirements.txt` 无已知漏洞；附中文 Windows 下 GBK 解码 `requirements.txt` 的踩坑与复现 |
 | `04-失败与纠偏/m4_fail_trace总耗时被覆盖成横杠.md` | `/api/trace` 不返回 `total_ms`，前端却按有该字段渲染，`null` 覆盖导致面板永远显示 `- ms`；改为调用方传值，不扩接口契约 |
 | `04-失败与纠偏/m4_fail_pip-audit按GBK解码requirements.md` | pip-audit 用系统 ANSI 编码解开 UTF-8 的 `requirements.txt`；不改文件、改 `PYTHONUTF8=1`，把本地差异留在本地 |
+| `05-测试/m3_test_mcp联调.md` | MCP 2.x 改名导致的起不来 / schema 改名 / list 返回形状三处坑；脚本替代客户端截图，附三条根因与 AC 缺口归属 |
 | `00-群通知/README.md` | 群通知截图规则：截什么、怎么截、命名、回复只回「收到」 |
 
 > 前 4 条来自骨架搭建阶段，是可复用的**格式样例**；其余来自补测试、复核与调参时暴露的真实缺陷。

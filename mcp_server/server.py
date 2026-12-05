@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.db import init_db  # noqa: E402
+from app.db import session as db_session  # noqa: E402
 from app.rag import answer as answerer  # noqa: E402
 from app.rag import retriever  # noqa: E402
 
@@ -65,6 +66,26 @@ class AnswerOut(BaseModel):
     citations: list[CitationOut] = Field(default_factory=list)
 
 
+class ChunkOut(BaseModel):
+    """文档里的一个切片。"""
+
+    seq: int = Field(description="文档内顺序号，从 0 开始；按它排序就是原文顺序")
+    page: int | None = Field(default=None, description="PDF 页码，md/txt 为 null")
+    heading: str = Field(default="", description="该切片所属章节标题")
+    text: str = Field(description="切片原文，未经改写")
+
+
+class DocumentOut(BaseModel):
+    """一篇资料的正文。`truncated=true` 说明只返回了前若干块，按 seq 往后翻不适用，需调大 max_chars。"""
+
+    title: str
+    course: str = Field(default="", description="课程名，来源为空则为空串")
+    n_chunks: int = Field(description="该文档总块数")
+    returned: int = Field(description="本次返回的块数，小于 n_chunks 即为被 max_chars 截断")
+    truncated: bool
+    chunks: list[ChunkOut] = Field(default_factory=list)
+
+
 mcp = FastMCP("course-material-rag")
 
 
@@ -108,6 +129,56 @@ def ask_course_materials(question: str) -> AnswerOut:
             )
             for c in result.citations
         ],
+    )
+
+
+@mcp.tool()
+def get_document(title: str, max_chars: int = 6000) -> DocumentOut:
+    """按标题读取一篇资料的正文（按原文顺序的切片）。
+
+    search 只给 120 字片段，片段之外的上下文它看不到；需要通读、查上下文、核对
+    「整段到底怎么写的」时调这个工具。标题先用 search_course_materials 的返回结果
+    拿准确值，或直接传标题的一部分——只在唯一匹配时才自动补全，多篇匹配会报错
+    并列出候选，避免 Agent 读错文档还以为是原文。
+    """
+    init_db(settings.db_path)
+    with db_session(settings.db_path) as conn:
+        row = conn.execute(
+            "SELECT id, title, course FROM documents WHERE title = ?", (title.strip(),)
+        ).fetchone()
+        if row is None:
+            fuzzy = conn.execute(
+                "SELECT id, title, course FROM documents WHERE title LIKE ? ORDER BY title",
+                (f"%{title.strip()}%",),
+            ).fetchall()
+            if not fuzzy:
+                raise ValueError(f"没有标题含「{title}」的资料，先用 search_course_materials 找标题")
+            if len(fuzzy) > 1:
+                names = "、".join(r["title"] for r in fuzzy[:6])
+                raise ValueError(f"「{title}」匹配到 {len(fuzzy)} 篇（{names}），请传完整标题")
+            row = fuzzy[0]
+        chunks = conn.execute(
+            "SELECT seq, page, heading, text FROM chunks WHERE doc_id = ? ORDER BY seq",
+            (row["id"],),
+        ).fetchall()
+
+    picked: list[ChunkOut] = []
+    used = 0
+    for c in chunks:
+        # 第一块无论如何都返回，否则 max_chars 给小了会得到一篇空文档
+        if picked and used + len(c["text"]) > max_chars:
+            break
+        picked.append(
+            ChunkOut(seq=c["seq"], page=c["page"], heading=c["heading"], text=c["text"])
+        )
+        used += len(c["text"])
+    return DocumentOut(
+        title=row["title"],
+        course=row["course"],
+        n_chunks=len(chunks),
+        returned=len(picked),
+        truncated=len(picked) < len(chunks),
+        chunks=picked,
     )
 
 
