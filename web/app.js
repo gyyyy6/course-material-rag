@@ -242,13 +242,41 @@ function bindAsk() {
   });
 }
 
+/* ---------- LLM 状态 ---------- */
+
+function bindLlmTag() {
+  const tag = $("llmTag");
+  const panel = $("llmPanel");
+  tag.addEventListener("click", () => {
+    const willOpen = panel.hidden;
+    panel.hidden = !willOpen;
+    tag.setAttribute("aria-expanded", String(willOpen));
+  });
+  document.addEventListener("click", (e) => {
+    if (panel.hidden || tag.contains(e.target) || panel.contains(e.target)) return;
+    panel.hidden = true;
+    tag.setAttribute("aria-expanded", "false");
+  });
+}
+
+function renderLlmState(health) {
+  const tag = $("llmTag");
+  const live = !!health.llm;
+  tag.textContent = live ? "已接入 LLM ▾" : "离线抽取模式 ▾";
+  tag.classList.toggle("live", live);
+  $("llmTitle").textContent = live ? "已接入 LLM" : "当前为离线抽取模式";
+  $("llmWhy").textContent = live
+    ? `模型：${health.llm_model || "-"}`
+    : health.llm_reason || "未接入 API Key";
+}
+
 async function boot() {
   bindUpload();
   bindAsk();
+  bindLlmTag();
   try {
     const health = await api("/api/health");
-    $("llmTag").textContent = health.llm ? "LLM 生成模式" : "离线抽取模式";
-    $("llmTag").classList.toggle("live", !!health.llm);
+    renderLlmState(health);
     await refresh();
   } catch (err) {
     setHint("后端未就绪：" + err.message, "err");

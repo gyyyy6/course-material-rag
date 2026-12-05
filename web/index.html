@@ -12,7 +12,19 @@
     <div class="brand">
       <span class="dot"></span>
       <h1>课程资料检索助手</h1>
-      <span class="tag" id="llmTag">离线抽取模式</span>
+      <div class="llm">
+        <button type="button" class="tag" id="llmTag" aria-expanded="false" aria-controls="llmPanel">
+          离线抽取模式 ▾
+        </button>
+        <div class="llm-panel" id="llmPanel" role="status" hidden>
+          <div class="llm-title" id="llmTitle">当前为离线抽取模式</div>
+          <div class="llm-why" id="llmWhy">未接入 API Key</div>
+          <div class="llm-hint">
+            在启动环境里设置 <code>CMR_LLM_API_KEY</code> 后重启服务，即切换为 LLM 生成模式；
+            不配置也能完整运行，回答为原文摘录。
+          </div>
+        </div>
+      </div>
     </div>
     <div class="meta" id="statsBar">资料 0 篇 · 切片 0 段</div>
   </header>
