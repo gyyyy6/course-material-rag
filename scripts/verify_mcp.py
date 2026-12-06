@@ -26,7 +26,12 @@ from mcp.client.stdio import stdio_client
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-DATA_DIR = ROOT / "data"
+from app.config import settings  # noqa: E402
+
+# 不要硬编码 ROOT/data：调用方设了 CMR_DATA_DIR 时，ensure_corpus 会往自定义目录导，
+# 而子进程读的是 ROOT/data，两边不是同一个库，检索会全部落空。
+DATA_DIR = settings.data_dir
+DB_FILE = settings.db_path
 EXPECT_SEARCH_FIELDS = {"title", "page", "heading", "snippet", "score"}
 EXPECT_ASK_FIELDS = {"answer", "abstained", "reason", "strategy", "citation_ok", "citations"}
 EXPECT_DOC_FIELDS = {"title", "course", "n_chunks", "returned", "truncated", "chunks"}
@@ -119,7 +124,7 @@ async def main() -> int:
         env={
             **os.environ,
             "CMR_DATA_DIR": str(DATA_DIR),
-            "CMR_DB_PATH": str(DATA_DIR / "cmr.sqlite3"),
+            "CMR_DB_PATH": str(DB_FILE),
             "PYTHONIOENCODING": "utf-8",
         },
     )
