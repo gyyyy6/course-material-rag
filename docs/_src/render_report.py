@@ -24,7 +24,7 @@ CSS = """
 * { box-sizing: border-box; }
 body {
   font-family: "Microsoft YaHei", "PingFang SC", "Source Han Sans SC", sans-serif;
-  font-size: 9.4pt; line-height: 1.47; color: #1a1a1a; margin: 0;
+  font-size: 9.4pt; line-height: 1.44; color: #1a1a1a; margin: 0;
   text-align: justify; word-break: break-word;
 }
 h1 {
