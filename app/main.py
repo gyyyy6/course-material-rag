@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -146,8 +147,17 @@ def chat(payload: ChatIn) -> dict:
         rew = query_rewrite.rewrite(payload.question, history, settings)
         st.update(rew.as_dict())
 
+    prev_ids = _last_cited_chunk_ids(session_id)
     with trace.step("retrieve", query=rew.query, course=payload.course) as st:
         hits = retriever.search(rew.query, settings, settings.top_k, payload.course)
+        # 追问时把上一轮已经引用过的切片排到后面：否则改写拼上上一轮后仍命中同一段，
+        # 回答会与上一轮一字不差，用户会以为"它没听懂我在追问"。
+        # 只在新片段足够时才替换——全被引用过就保留原结果，避免答非所问。
+        if prev_ids and hits:
+            fresh = [h for h in hits if h.chunk_id not in prev_ids]
+            if fresh:
+                hits = fresh
+                st.update(dropped_prev_turn=len(prev_ids))
         st.update(
             hits=len(hits),
             top_score=hits[0].score if hits else 0.0,
@@ -162,6 +172,8 @@ def chat(payload: ChatIn) -> dict:
             citation_ok=result.citation_ok,
             reason=result.reason,
             citations=len(result.citations),
+            # 记下本轮引用到的切片，供下一轮追问去重
+            chunk_ids=[c.chunk_id for c in result.citations],
         )
 
     _save_messages(session_id, payload.question, result.text, rew.query)
@@ -186,12 +198,42 @@ def trace_detail(trace_id: str) -> dict:
     return data
 
 
+def _last_cited_chunk_ids(session_id: str) -> set[str]:
+    """上一轮回答引用过的切片 id（用于追问去重）。
+
+    从 `traces` 里读本会话最近一条记录的 answer 步 `chunk_ids`；老数据没这个字段时
+    返回空集，行为与之前一致。不改表结构，只复用已有的 steps JSON。
+    """
+    with session(settings.db_path) as conn:
+        row = conn.execute(
+            "SELECT steps FROM traces WHERE session_id = ?"
+            " ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            (session_id,),
+        ).fetchone()
+    if not row:
+        return set()
+    try:
+        steps = json.loads(row["steps"])
+    except (TypeError, ValueError):
+        return set()
+    for step in steps:
+        if step.get("name") == "answer":
+            return set(step.get("data", {}).get("chunk_ids") or [])
+    return set()
+
+
 def _history(session_id: str) -> list[dict]:
     with session(settings.db_path) as conn:
         conn.execute("INSERT OR IGNORE INTO sessions (id, created_at) VALUES (?,?)", (session_id, _now()))
         rows = conn.execute(
-            "SELECT role, content FROM messages WHERE session_id = ?"
-            " ORDER BY created_at ASC, rowid ASC LIMIT 12",
+            # 先按倒序取最近 12 条，再在外层按正序排回来。
+            # 原来是 ASC + LIMIT 12，取到的是**最早**的 12 条：一轮对话产生 2 条消息，
+            # 会话超过 6 轮后 last_user 就永远是第 6 轮的问题，追问全部错位。
+            "SELECT role, content FROM ("
+            "  SELECT role, content, created_at, rowid AS rid FROM messages"
+            "  WHERE session_id = ?"
+            "  ORDER BY created_at DESC, rowid DESC LIMIT 12"
+            ") ORDER BY created_at ASC, rid ASC",
             (session_id,),
         ).fetchall()
     return [{"role": r["role"], "content": r["content"]} for r in rows]
