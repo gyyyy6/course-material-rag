@@ -75,12 +75,40 @@ def ingest_file(
                 "INSERT INTO chunks (id, doc_id, seq, page, heading, text) VALUES (?,?,?,?,?,?)",
                 (chunk_id, doc_id, chunk.seq, chunk.page, chunk.heading, chunk.text),
             )
-            _write_terms(conn, chunk_id, chunk.text)
+            _write_terms(conn, chunk_id, chunk.text, heading=chunk.heading, title=title)
     return IngestResult(doc_id, title, len(chunks), n_chars, duplicate=False)
 
 
-def _write_terms(conn: sqlite3.Connection, chunk_id: str, text: str) -> None:
-    rows = [(term, chunk_id, tf) for term, tf in term_counts(text).items()]
+def _write_terms(
+    conn: sqlite3.Connection,
+    chunk_id: str,
+    text: str,
+    heading: str = "",
+    title: str = "",
+) -> None:
+    """写倒排：正文按实际词频，标题与章节名只登记「出现过」。
+
+    标题和章节名是内容的**结构标签**，不是正文。不索引它们，按课程名
+    （「数据库系统」）或章节名（「多表连接」）提问会一个词都命不中——
+    这类用法 PRD 里明确支持，而它们往往只出现在文件名与标题行，
+    正文里一次都不写。
+
+    但也不能按正文的 tf 计：标题词会在每个切片里都被数一遍，重复计入密度项，
+    把「这段真的在讲这件事」压成「这段提到过标题」。所以这里只登记一次（tf=1），
+    且不覆盖正文已有的词频。
+
+    已知副作用：同一文档的每个切片都登记了同一组标题词，跨切片会因此同分，
+    排序退化为取 seq 最小的那块（「人工智能导论复习要点」三块同为 0.8228）。
+    要消除得把标题词折价或只登记到 seq=0，会动打分公式，见报告 5.7。
+    """
+    counts = term_counts(text)
+    for field in (heading, title):
+        if not field:
+            continue
+        for term in term_counts(field):
+            if term not in counts:
+                counts[term] = 1
+    rows = [(term, chunk_id, tf) for term, tf in counts.items()]
     conn.executemany("INSERT OR REPLACE INTO chunk_terms (term, chunk_id, tf) VALUES (?,?,?)", rows)
 
 

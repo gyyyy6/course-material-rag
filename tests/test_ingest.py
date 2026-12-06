@@ -151,3 +151,44 @@ def test_pdf_page_number_reaches_citation(client):
     assert citation["page"] == 2, f"页码应为 2，实际 {citation['page']}"
     # 人看到的出处串也要带页码，不能只在结构化字段里有
     assert "第2页" in body["answer"]
+
+
+def test_indexes_document_title_terms(client, se_doc):
+    """文档标题里的词必须进倒排。
+
+    用户的常见问法是「软件工程课程说明里说了什么」，而课程名往往只出现在
+    文件名与 H1 标题行，正文里一次都不写。标题不进倒排，这类提问会一个词
+    都命不中，表现为「资料库里没有检索到相关内容」。
+    """
+    from app.config import settings
+    from app.db import session
+
+    # 用 session() 而不是 with connect()：后者只管事务不管关闭，
+    # Windows 下下一个用例删临时库会 PermissionError
+    with session(settings.db_path) as conn:
+        n = conn.execute(
+            "SELECT COUNT(DISTINCT chunk_id) c FROM chunk_terms WHERE term = '软件'"
+        ).fetchone()["c"]
+    assert n > 0, "标题「软件工程课程说明」的 bigram「软件」没有进倒排"
+    assert "软件" not in SAMPLE_SE.split("\n", 1)[1], "样例正文不应含该词，否则测不出标题贡献"
+
+
+def test_indexes_chunk_heading_terms(client, se_doc):
+    """章节名（heading）里的词也要进倒排，否则按小节名提问同样落空。"""
+    from app.config import settings
+    from app.db import session
+
+    with session(settings.db_path) as conn:
+        n = conn.execute(
+            "SELECT COUNT(DISTINCT chunk_id) c FROM chunk_terms WHERE term = '评分'"
+        ).fetchone()["c"]
+    assert n > 0, "章节名「评分标准」的 bigram「评分」没有进倒排"
+
+
+def test_search_by_course_name_returns_that_document(client, se_doc):
+    """按课程名提问要能召回对应资料，这是 PRD 明确支持的用法。"""
+    res = client.post("/api/search", json={"query": "软件工程课程说明", "top_k": 3})
+    assert res.status_code == 200
+    items = res.json()["items"]
+    assert items, "按课程名检索不到任何内容"
+    assert items[0]["title"] == "软件工程课程说明"
