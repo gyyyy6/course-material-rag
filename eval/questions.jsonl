@@ -23,3 +23,6 @@
 {"question": "宿舍电费怎么交", "should_abstain": true}
 {"question": "图书馆开放时间到几点", "should_abstain": true}
 {"question": "奖学金评定需要什么条件", "should_abstain": true}
+{"question": "数据库系统实验二要求交什么", "expect_title": "数据库系统-实验指导"}
+{"question": "人工智能导论的考试形式是什么", "expect_title": "人工智能导论-复习要点"}
+{"question": "软件工程的评分标准怎么算", "expect_title": "软件工程-课程说明"}

@@ -36,12 +36,12 @@ h1:first-of-type {
   margin-top: 0; padding-top: 0; border-top: none;
   border-bottom: 2.5pt solid #1a1a1a; font-size: 18pt;
 }
-h2 { font-size: 11.4pt; margin: 9pt 0 4pt; break-after: avoid; }
-h3 { font-size: 10.4pt; margin: 8pt 0 4pt; break-after: avoid; color: #222; }
+h2 { font-size: 11.4pt; margin: 8pt 0 3pt; break-after: avoid; }
+h3 { font-size: 10.4pt; margin: 7pt 0 3pt; break-after: avoid; color: #222; }
 h4 { font-size: 10.5pt; margin: 10pt 0 5pt; break-after: avoid; }
-p { margin: 0 0 5pt; }
+p { margin: 0 0 4pt; }
 ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
-li { margin-bottom: 1.5pt; }
+li { margin-bottom: 1pt; }
 strong { font-weight: 600; }
 code {
   font-family: Consolas, "Cascadia Mono", "Microsoft YaHei", monospace;
@@ -54,7 +54,7 @@ pre {
 }
 pre code { background: none; padding: 0; font-size: 7.9pt; }
 table {
-  border-collapse: collapse; width: 100%; margin: 0 0 8pt;
+  border-collapse: collapse; width: 100%; margin: 0 0 7pt;
   font-size: 8.4pt; line-height: 1.42;
 }
 th, td { border: 0.5pt solid #bbb; padding: 2.6pt 4pt; vertical-align: top; text-align: left; }
